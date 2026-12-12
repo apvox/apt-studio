@@ -31,7 +31,7 @@ jobs:
 
       # 不写死 pnpm 版本：package.json 的 packageManager 是唯一真源，
       # 写死一处就等于给以后留一次"本地能装、CI 装不上"。
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v4
         with:
@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
