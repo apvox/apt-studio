@@ -1,0 +1,14 @@
+# 行尾统一。仓库里有 .bat（必须 GBK 落盘、不能被转换）、有 shell hook（必须 LF）。
+# 只对需要确定行尾的文件声明，其余交给 git 默认。
+
+# git 钩子由 sh 执行：CRLF 会让它在 macOS/Linux 上报 "bad interpreter"
+.githooks/* text eol=lf
+
+# PowerShell 脚本由 selfcheck 要求 CRLF；显式声明，避免 Unix 检出 / zip 下载后变 LF
+*.ps1 text eol=crlf
+
+# .bat 是 GBK 编码的 Windows 批处理，任何行尾/编码转换都会切碎命令
+*.bat -text
+
+# 锁文件与生成物不做行尾转换
+pnpm-lock.yaml text eol=lf

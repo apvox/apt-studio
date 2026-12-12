@@ -1,0 +1,46 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+dist-electron/
+out/
+release/
+release-source/
+*.tsbuildinfo
+
+# 日志与临时文件
+*.log
+electron-run.log
+electron-run.err
+package-log.txt
+.DS_Store
+.tmp/
+Temp/
+诊断结果.txt
+
+# 本地备份
+.backup/
+.archive/
+*.bak
+*.bak-*
+*.bak2-*
+_bak-*/
+
+# 运行时数据
+.wuqiao/
+prompts/.sync-state.json
+prompts/backup/
+
+# 不进仓库的本地目录
+resources-extra/bin/
+resources-extra/config/wuqiao/engine-tools/
+resources-extra/config/wuqiao/skills-optional/
+resources-extra/config/wuqiao/tools/corpus/
+resources-extra/config/wuqiao/skills/novel-style/references/passages/
+resources-extra/config/wuqiao/tools/baselines/我们基线.json
+tools/oneoff/ab-out/
+
+# 大文件与本地参考
+*.gguf
+.reference/

@@ -1,0 +1,1095 @@
+/* ========================================================================
+ * studio.css — 写作台（左栏页签 / 目录 / 资料 / 编辑区 / 状态栏）
+ *
+ * 来历：UI 稿（editor-v3.html）给的是几何与层级——36 标题栏 / 46 活动栏 /
+ *   250 左栏 / 34 页签 / 27 章行 / 680 正文列。颜色、圆角、字体一律走本项目
+ *   自己的 token（design-tokens.css）与圆角标尺（--radius-*），**不抄稿子里的
+ *   3px 直角和纸色**——那些是原型自己的配色实验，不是这家软件的样子。
+ *
+ * ★ 补 5 个「被引用但从未定义」的变量（同 --radius-sm 那类历史坑）：
+ *   `--height-tab` / `--color-tab-bg` / `--color-tab-active` / `--color-tab-indicator`
+ *   在 EditorArea.tsx 与 App.tsx 里被用了 5 处，全仓零定义 →
+ *   · `height: var(--height-tab)` 解析失败 → 高度退化成 auto，页签条高度由内容撑
+ *   · `background-color: var(--color-tab-bg)` 解析失败 → 透明
+ *   · 激活页签的 `--color-tab-active` / inset 指示线同样不生效
+ *   也就是「页签条没有底色、选中项没有底色也没有指示线，高度还随字号变」。
+ *   这里补齐，值按 UI 稿的 34px 与主题 token 给。
+ * ======================================================================== */
+
+@layer components {
+  :root {
+    --height-tab: 34px;
+    --color-tab-bg: var(--color-editor-bg);
+    --color-tab-active: var(--color-editor-bg);
+    --color-tab-indicator: var(--color-accent);
+    /* 侧栏行高：UI 稿 27px。写成变量是因为「章行」和「资料行」都得对齐同一档 */
+    --st-row-h: 27px;
+    /* 助手面板里"行"的统一左右内边距：页签条和标题行必须对同一条线，
+       原来一个是 8px 一个是 8px + Tailwind 的 px-2（也是 8）但分别写在两处，
+       改一处就错位——收成一个变量。 */
+    --st-panel-pad: 10px;
+  }
+
+  /* ═══════════════ 左侧栏（页签壳） ═══════════════ */
+  .st-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    background-color: var(--color-sidebar);
+  }
+
+  /* 三栏顶部那条横线必须是一条直线：左栏头 / 编辑区页签条 / 助手标题行同高。
+     这里是 9+24+8 = 41 + 1px 边 → 42，比页签条的 34+1 高一截，左栏的线就
+     比中间低 8px（用户截图里"这条线对不齐"就是它）。改成吃同一个变量。 */
+  .st-side-head {
+    flex: none;
+    box-sizing: border-box;
+    height: var(--height-tab);
+    padding: 4px 10px 5px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* 当前是"哪一页"：书名的前置小字。活动栏是唯一的开关，这行只是确认位置，
+     所以用小字 + 次要色，不能和书名争。 */
+  .st-side-view {
+    flex: none;
+    padding: 1px 4px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    color: var(--color-text-muted);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .st-side-book {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+  }
+
+  .st-side-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-side-folder {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .st-side-folder:hover {
+    color: var(--color-text);
+    background-color: var(--color-hover);
+  }
+
+  /* 面板内的页签条删了（2026-12-01）：活动栏是唯一的开关，
+     面板里再摆一排同名按钮 = 两套开关控制同一个页。 */
+
+  .st-side-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ═══════════════ 通用面板容器 ═══════════════ */
+  .st-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .st-pane-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 6px 8px 14px;
+    /* 固定滚动槽：切页签时（有的页有滚动条有的没有）侧栏宽度不跳 */
+    scrollbar-gutter: stable;
+  }
+
+  /* ═══════════════ 写作统计（左栏一页，StatsPane） ═══════════════ */
+  .st-side-handle {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 9px;
+    height: 52px;
+    margin-top: -26px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-right: 0;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    background: var(--color-panel);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    z-index: 6;
+    opacity: 0;
+    transform: translateX(2px);
+    transition: opacity var(--motion-fast), transform var(--motion-fast), color var(--motion-fast);
+  }
+  .st-side:hover .st-side-handle,
+  .st-side-handle:focus-visible {
+    opacity: 1;
+    transform: none;
+  }
+  .st-side-handle:hover { color: var(--color-text); }
+
+  .st-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 2px 6px 8px;
+  }
+  .st-stats-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .st-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+  }
+  .st-stat-k {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+  .st-stat-v {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--color-text);
+  }
+  .st-stat-v em {
+    margin-left: 2px;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+  .st-stats-block {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .st-stats-title {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--color-text-muted);
+  }
+  .st-stats-note {
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  .st-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 58px;
+    padding: 0 1px;
+  }
+  .st-bar {
+    flex: 1 1 0;
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  }
+  .st-bar > i {
+    display: block;
+    width: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-accent) 62%, transparent);
+  }
+  .st-volbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px auto;
+    align-items: center;
+    gap: 7px;
+  }
+  .st-volbar-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 11.5px;
+    color: var(--color-text);
+  }
+  .st-volbar-track {
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    overflow: hidden;
+  }
+  .st-volbar-track > i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  .st-volbar-num {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    color: var(--color-text-muted);
+  }
+
+  .st-section-title {
+    margin: 12px 6px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--color-text-muted);
+  }
+
+  .st-note {
+    margin: 6px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+  .st-note--warn { color: var(--color-error); }
+
+  .st-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 40px 16px;
+    text-align: center;
+  }
+  .st-empty--tight { padding: 26px 12px; }
+  .st-empty-title {
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 13.5px;
+    color: var(--color-text-secondary);
+  }
+  .st-empty-note {
+    max-width: 22em;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--color-text-muted);
+  }
+
+  .st-btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .st-btn--primary {
+    border-color: transparent;
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  /* ═══════════════ 目录：卷 / 章 ═══════════════ */
+  .st-vol { position: relative; margin: 1px 0 4px; }
+
+  /* 卷头右侧的 ⋯：只在这一卷被悬停/聚焦时出现，平时不占位置。
+     和章行的删除按钮同一套规矩（hover 才出现），免得整棵树都是按钮。 */
+  .st-vol-more {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--motion-fast), color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .st-vol:hover .st-vol-more, .st-vol-more:focus-visible { opacity: 1; }
+  .st-vol-more:hover { color: var(--color-text); background-color: var(--color-hover); }
+
+  .st-vol-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 22px 4px 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  .st-vol-head:hover { background-color: var(--color-hover); }
+  .st-vol-head--static { cursor: default; }
+  .st-vol-head--static:hover { background: none; }
+
+  .st-caret {
+    flex: none;
+    color: var(--color-text-muted);
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+  .st-caret.is-open { transform: rotate(90deg); }
+
+  .st-vol-title {
+    flex: none;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .st-vol-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-vol-meta {
+    flex: none;
+    margin-left: auto;
+    font-size: 10.5px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-vol-hint {
+    padding: 2px 8px 6px 26px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .st-ch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: var(--st-row-h);
+    padding: 0 6px 0 22px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--color-text-secondary);
+    font-size: 12.5px;
+    transition: background-color var(--motion-fast), color var(--motion-fast);
+  }
+  .st-ch:hover { background-color: var(--color-hover); color: var(--color-text); }
+  .st-ch.is-active {
+    background-color: color-mix(in srgb, var(--color-accent) 11%, transparent);
+    color: var(--color-text-primary);
+  }
+  /* 激活：左侧 2px 竖条（从中心长出，不做整条硬切） */
+  .st-ch.is-active::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    width: 2px;
+    height: 14px;
+    border-radius: 1px;
+    background: var(--color-accent);
+    transform: translateY(-50%);
+    animation: st-bar-grow 180ms var(--ease-standard);
+  }
+  @keyframes st-bar-grow {
+    from { transform: translateY(-50%) scaleY(0); }
+    to { transform: translateY(-50%) scaleY(1); }
+  }
+
+  .st-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--color-text-muted); }
+  .st-dot--ok { background: var(--color-success); }
+  .st-dot--warn { background: var(--color-warning); }
+  .st-dot--empty { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border); }
+  .st-dot--draft { background: color-mix(in srgb, var(--color-text-muted) 55%, transparent); }
+
+  .st-ch-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 章名跟在章号后面：比章号淡一档，让"第 N 章"仍是行首的定位锚 */
+  .st-ch-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-style: normal;
+    color: var(--color-text-muted);
+  }
+  .st-ch:hover .st-ch-title,
+  .st-ch.is-active .st-ch-title { color: var(--color-text-secondary); }
+  /* 行内改名：撑满名字那一栏，不把字数/删除挤出可见区 */
+  .st-ch-rename {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    outline: 1px solid color-mix(in srgb, var(--color-accent) 42%, transparent);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 12.5px;
+  }
+  .st-ch-words {
+    flex: none;
+    font-size: 10.5px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .st-ch-edit,
+  .st-ch-del {
+    opacity: 0;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: opacity var(--motion-fast), color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .st-ch:hover .st-ch-del, .st-ch-del:focus-visible,
+  .st-ch:hover .st-ch-edit, .st-ch-edit:focus-visible { opacity: 1; }
+  .st-ch-edit:hover { color: var(--color-text); background-color: var(--color-hover); }
+  .st-ch-del:hover { color: var(--color-error); background-color: var(--color-hover); }
+
+  /* 面板底部：新建章节 + 新建卷（批量入口在列表栏头，见 .st-list-batch） */
+  .st-pane-foot {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid var(--color-border);
+  }
+  .st-foot-new {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 34%, var(--color-border));
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    color: var(--color-accent);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast);
+  }
+  .st-foot-new:hover {
+    background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  }
+  .st-foot-new:active { transform: scale(0.985); }
+
+  .st-foot-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color var(--motion-fast), background-color var(--motion-fast);
+  }
+  .st-foot-icon:hover { color: var(--color-text); background-color: var(--color-hover); }
+
+  /* 批量选章：行首方形勾选（章节多时一次删几章） */
+  .st-ch-pick {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    display: grid;
+    place-items: center;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    color: var(--color-bg);
+    transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+  }
+  .st-ch-pick.is-on {
+    background: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  .st-ch.is-picked { background-color: color-mix(in srgb, var(--color-accent) 9%, transparent); }
+  /* 批量态整行都可点：不再有 hover 才出现的铅笔/垃圾桶 */
+  .st-ch.is-picking { cursor: default; }
+
+  /* 列表栏头（全部章节）：按**章行的列**对齐，而不是自己排一套。
+     · 左边：「全部章节」贴最左（作者要它和整块面板左边缘齐，不跟章名的缩进）；
+     · 右边：章数跟章行的字数（"9" / "待写"）同一列——章行右起是 6px 内边距 + 删除 18 +
+       7 + 改写 18 + 7，所以字数列右边缘离面板右边 56px，栏头用 margin-right 补上；
+     · 「批量」放在那一列右边的动作区（和铅笔/垃圾桶同一带），不挤动数字列。 */
+  .st-list-head { padding-right: 6px; }
+  .st-list-head > .st-vol-title { margin-left: 0; }
+  /* 56 = 6(内边距) + 30(批量宽) + 5(栏头 gap) + 15 */
+  .st-list-head > .st-vol-meta { margin-right: 15px; }
+  .st-list-batch {
+    flex: none;
+    width: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 10.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .st-list-batch:hover { color: var(--color-accent); }
+
+  .st-foot-batch {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+  }
+  .st-foot-batch-count {
+    font-size: 11.5px;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .st-foot-batch-link {
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .st-foot-batch-link:hover { color: var(--color-text); }
+  .st-foot-batch-del {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--color-error) 44%, var(--color-border));
+    background: color-mix(in srgb, var(--color-error) 10%, transparent);
+    color: var(--color-error);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .st-foot-batch-del:disabled {
+    opacity: 0.45;
+    cursor: default;
+    border-color: var(--color-border);
+    background: transparent;
+    color: var(--color-text-muted);
+  }
+
+  /* ═══════════════ 资料：行 / 展开区 ═══════════════ */
+  .st-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 7px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    color: var(--color-text);
+    font-size: 12.5px;
+    line-height: 1.35;
+    transition: background-color var(--motion-fast);
+  }
+  .st-row:hover { background-color: var(--color-hover); }
+  /* 没正文可查 / 刚发出去的体检项：留在原位但不接点击，不靠消失来表达 */
+  .st-row:disabled { opacity: 0.45; cursor: default; }
+  .st-row:disabled:hover { background-color: transparent; }
+  .st-row-icon { flex: none; color: var(--color-text-muted); }
+  .st-row-name {
+    flex: 1 1 auto;
+    min-width: 4em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .st-row-meta {
+    flex: 0 1 auto;
+    max-width: 48%;
+    font-size: 10.5px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .st-row-meta.is-accent { color: var(--color-accent); }
+
+  .st-sub {
+    margin: 1px 0 4px 12px;
+    padding-left: 8px;
+    border-left: 1px solid var(--color-border);
+  }
+  /* 细纲一本几十节：给章表一个上限，别把下面的「写作」整组顶出屏幕 */
+  .st-sub--scroll {
+    max-height: 232px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .st-sub-head {
+    padding: 4px 6px 2px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--color-text-muted);
+  }
+  .st-sub-line { display: flex; align-items: center; gap: 4px; }
+  .st-sub-item {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .st-sub-item:hover { background-color: var(--color-hover); color: var(--color-text); }
+  .st-sub-item.is-accent { color: var(--color-accent); }
+  .st-sub-item .is-accent { color: var(--color-accent); }
+  .st-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-sub-mini {
+    flex: none;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .st-sub-mini:hover { background-color: var(--color-hover); color: var(--color-text); }
+  .st-sub-mini.is-accent { color: var(--color-accent); }
+
+  /* ═══════════════ 表单（新建卷等） ═══════════════ */
+  .st-field { display: flex; flex-direction: column; gap: 5px; }
+  .st-field-label { font-size: 11px; color: var(--color-text-muted); }
+  .st-input {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-editor-bg);
+    color: var(--color-text-primary);
+    font-size: 13px;
+    outline: none;
+    transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+  }
+  .st-input:focus {
+    border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  }
+  .st-hint { font-size: 11px; line-height: 1.6; color: var(--color-text-muted); }
+  .st-code {
+    padding: 1px 5px;
+    border-radius: var(--radius-sm);
+    background: var(--color-hover);
+    color: var(--color-text);
+    font-size: 11px;
+    word-break: break-all;
+  }
+  .st-error { font-size: 11.5px; color: var(--color-error); }
+
+  /* ═══════════════ 编辑区 ═══════════════ */
+  .st-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    /* 这一列自己永不滚：滚动只发生在正文 scroller 里。
+       少了这句，页签行 + 正文差一两个像素就会让整列冒出竖条（用户截图那条）。 */
+    overflow: hidden;
+    background-color: var(--color-editor-bg);
+  }
+
+  .st-tabbar {
+    flex: none;
+    display: flex;
+    align-items: stretch;
+    /* border-box：让这 34px 含掉底下那 1px 边，和左栏头、助手标题行的边落在
+       同一个 y 上。三栏只要有一个是 content-box，顶部那条线就会差 1px。 */
+    box-sizing: border-box;
+    height: var(--height-tab);
+    background-color: var(--color-tab-bg);
+    border-bottom: 1px solid var(--color-border);
+    /* 越界一律裁：页签下方那 1px 指示线不许把这一行撑出竖向滚动条 */
+    overflow: hidden;
+  }
+  .st-tabbar-scroll {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    overflow-x: auto;
+    /* 必须显式 hidden：只写 overflow-x 时，overflow-y 的 visible 会被计算成 auto */
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .st-tabbar-scroll::-webkit-scrollbar { display: none; }
+  .st-tabbar-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    border-left: 1px solid var(--color-border);
+    /* 三个按钮以前没有间距、也没有右侧留白：图标 14px 挨着页签，最后那个 `⋯`
+       就贴在面板边界上，看着像被挤扁。给按钮定尺寸、给两端留白。 */
+    gap: 1px;
+    padding: 0 6px 0 4px;
+  }
+  /* 图标按钮在页签条里必须有可点面积：.icon-btn 全局不带宽高，
+     只剩 14px 图标本身，鼠标稍偏就点空。 */
+  .st-tabbar-actions .icon-btn {
+    width: 24px;
+    height: 24px;
+  }
+  .st-tabbar-actions .icon-btn:hover {
+    background-color: var(--color-hover);
+  }
+
+  .st-etab {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 0 11px;
+    max-width: 220px;
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    border-right: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+    transition: background-color var(--motion-fast), color var(--motion-fast);
+  }
+  .st-etab:hover { background-color: var(--color-hover); color: var(--color-text); }
+  .st-etab.is-on {
+    background-color: var(--color-tab-active);
+    color: var(--color-text-primary);
+  }
+  .st-etab.is-on::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* 原来是 -1px（想压住条子的下边框）——它同时把这行撑高 1px，
+       直接造出那条竖滚动条。改 0：指示线停在页签内底边。 */
+    bottom: 0;
+    height: 2px;
+    background: var(--color-tab-indicator);
+    border-radius: 1px;
+  }
+  .st-etab-icon { flex: none; opacity: 0.7; }
+  .st-etab-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 页签上的章名：跟章号同一行，淡一档；太长时先截章名，章号不截 */
+  .st-etab-title {
+    margin-left: 6px;
+    font-style: normal;
+    color: var(--color-text-muted);
+  }
+  .st-etab.is-on .st-etab-title { color: var(--color-text-secondary); }
+  .st-etab-close {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--motion-fast), background-color var(--motion-fast);
+  }
+  .st-etab:hover .st-etab-close, .st-etab.is-on .st-etab-close, .st-etab-close:focus-visible { opacity: 1; }
+  .st-etab-close:hover { background-color: var(--color-hover); color: var(--color-text); }
+  .st-etab-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-warning);
+  }
+
+  /* 章内工具条整条删了（2026-12-01）：章名在页签上、字数和保存态在状态栏、
+     体检/读者眼在资料面板。一行里三样东西都有正座时，它就是重复。 */
+
+  /* 正文画布：680 列居中（UI 稿的正文列宽），左右留白由容器给 */
+  .st-canvas {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ═══════════════ 状态栏 ═══════════════ */
+  .st-status {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 24px;
+    padding: 0 10px;
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-statusbar);
+    color: var(--color-statusbar-text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .st-status-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .st-status-spacer { flex: 1 1 auto; }
+  .st-status-ai { display: inline-flex; align-items: center; gap: 5px; }
+  .st-status-ai-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+  }
+  .st-status-ai-dot.is-busy {
+    background: var(--color-accent);
+    animation: st-pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes st-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  /* ═══════════════ 助手面板标题行 / 收起书签 ═══════════════
+     ★ 页签条（对话 / 输出）已删：右栏只剩对话一个视图。原来那条横线由
+       32px 高的页签条给，比编辑区页签条（34px）矮 2px，三栏顶部永远差 2px。
+       现在标题行自己带底边、吃同一个 --height-tab，三栏那条线才成一条直线。 */
+  .st-agent-head {
+    box-sizing: border-box;
+    height: var(--height-tab);
+    padding: 0 var(--st-panel-pad);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* 收起后的助手 = 右缘中间一块"刘海"：absolute 悬浮在正文上，不占列宽。
+     ★ 原型 `.ai-tab` 就是这样（`position:absolute; right:0; top:50%; translateY(-50%)`），
+       上一版做成 flex 子项 → 变成整条 30px 的通栏竖带，从顶到底，像被切掉一条。
+       注意父容器必须有 position:relative，见 App.tsx 里的 `.st-workbench`。 */
+  .st-ai-handle {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    width: 30px;
+    padding: 14px 0 12px;
+    /* 只有左半边圆角：贴住窗口右缘，看上去是从边上"长"出来的 */
+    border: 1px solid var(--color-border);
+    border-right: 0;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    /* 用侧栏纸色，和左栏同一张纸；活动栏色是给 48px 那一排图标用的 */
+    background-color: var(--color-sidebar);
+    color: var(--color-text-muted);
+    box-shadow: -4px 0 14px rgb(0 0 0 / 0.07);
+    cursor: pointer;
+    transition: color var(--motion-fast), background-color var(--motion-fast),
+      transform var(--motion-base, 0.22s) var(--ease-out, ease), box-shadow var(--motion-fast);
+  }
+  /* hover 往左挪 3px —— 原型 `.ai-tab:hover` 的手感，像书页边上抽出来一点 */
+  .st-ai-handle:hover {
+    color: var(--color-text);
+    background-color: var(--color-hover);
+    transform: translate(-3px, -50%);
+    box-shadow: -8px 0 20px rgb(0 0 0 / 0.1);
+  }
+  .st-ai-handle-text {
+    writing-mode: vertical-rl;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+  }
+  .st-ai-handle-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    animation: st-pulse 1.1s ease-in-out infinite;
+  }
+  .st-ai-handle .is-busy { color: var(--color-accent); }
+
+  /* ═══════════════ 标题栏底色的分段 ═══════════════
+     工作台顶部不再是横贯一条 panel 色的"帽子"：四段各自接住下面那一列。
+     宽度由 App 实测 PanelGroup 写入（--wq-rail-w / --wq-left-w / --wq-right-w），
+     拖分隔线时实时跟着走。
+
+     ★ 这里刻意**不画 1px 竖线**（2026-12-02 用户：「无巧后面的竖线貌似不对齐」）。
+       原因不是差一两个像素：分段是按 JS 量出来的宽度摆的，只要有一次量到旧值
+       （库在挂载后会把 minSize 修正写回、窗口最大化、缩放变化），那条线就会离
+       下面侧栏的边框几十像素——一条**悬在空气里的竖线**，比没有线刺眼得多。
+       设计上：标题栏是一条横带，竖线只属于下面各列自己的 border-right；
+       分段只留底色差，深色主题里两段颜色本来就一样，等于没有分段。
+       这样宽度就算偶尔量歪，最多是底色差一个台阶，不会出现线。 */
+  .wq-titlebar-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wq-titlebar-bg ~ * { position: relative; z-index: 1; }
+  .wq-tb-rail {
+    width: var(--wq-rail-w, 0px);
+    background-color: var(--color-activity-bar);
+  }
+  .wq-tb-side {
+    width: calc(var(--wq-left-w, 0px) - var(--wq-rail-w, 0px));
+    background-color: var(--color-sidebar);
+  }
+  .wq-tb-main { flex: 1 1 auto; background-color: var(--color-panel); }
+  .wq-tb-agent {
+    width: var(--wq-right-w, 0px);
+    background-color: var(--color-sidebar);
+  }
+
+  /* ═══════════════ 活动栏（左） ═══════════════ */
+  .st-rail {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 46px;
+    padding: 6px 0;
+    background-color: var(--color-activity-bar);
+    border-right: 1px solid var(--color-border);
+    user-select: none;
+  }
+  .st-rail-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-activity-icon);
+    cursor: pointer;
+    transition: color var(--motion-fast), background-color var(--motion-fast), transform 100ms;
+  }
+  .st-rail-btn:hover { color: var(--color-activity-icon-active); background-color: var(--color-hover); }
+  .st-rail-btn:active { transform: scale(0.93); }
+  .st-rail-btn.is-on { color: var(--color-activity-icon-active); }
+  .st-rail-btn.is-on::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    width: 2px;
+    height: 16px;
+    border-radius: 1px;
+    background: var(--color-activity-indicator);
+    transform: translateY(-50%) scaleY(1);
+    animation: st-bar-grow 180ms var(--ease-standard);
+  }
+  .st-rail-gap { flex: 1 1 auto; }
+  .st-rail-sep { width: 20px; height: 1px; margin: 4px 0; background: var(--color-border); }
+
+  /* ═══════════════ 知识库（塞进 280px 左栏的版式） ═══════════════
+     KnowledgePanel 原本住在"中间那一大块"里，标题行是「知识库 (N 文档 / M 块) [向量]」
+     横着一排。搬进 280px 侧栏后这三样必然撞在一起（截图里就是绿字压在标题上）。
+     这里不靠猜宽度改组件，只把标题这一格改成"上下两行"：
+       第一行：▤ 知识库
+       第二行：12 文档 · 48 块   向量就绪
+     宽栏（编辑区里的知识库 tab）不受影响。 */
+  .st-pane .ui-body > div:first-child {
+    align-items: center;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .st-pane .ui-body > div:first-child > span.ui-label {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .st-pane .ui-body > div:first-child > span.ui-label > svg {
+    display: none; /* 第一行只留字，图标交给左栏页签表达 */
+  }
+  .st-pane .ui-body > div:first-child > span.ui-label span.ui-caption {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--color-text-muted);
+  }
+}

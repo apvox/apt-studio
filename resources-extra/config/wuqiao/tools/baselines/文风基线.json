@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-10-23T12:13:47.656Z",
+  "kind": "fixed",
+  "kindNote": "固定评估口径：指标定义只写在 novel-metrics.js，数值按汉字数加权汇总。来源语料不入库，仓库只保留结果。",
+  "algorithm": "novel-metrics.js@3",
+  "total": {
+    "files": 51,
+    "chapters": 51,
+    "han": 106918,
+    "sentences": 4554
+  },
+  "metrics": {
+    "avgSent": 24.35,
+    "shortPct": 36.01,
+    "longPct": 8.1,
+    "sentPerPara": 1.46,
+    "dialogPct": 30.32,
+    "actionPerK": 7.14,
+    "mtld": 103.21,
+    "ttrRaw": 27.59,
+    "sensoryVisual": 1.21,
+    "sensoryAudio": 0.23,
+    "sensorySmell": 0.08,
+    "sensoryTouch": 0.23,
+    "sensoryTaste": 0.15,
+    "explicitSimilePerK": 1.45
+  },
+  "notes": [
+    "口径：分句用 novel-core.splitSentences；trim 后字符长度 <4 的碎片句丢弃；",
+    "汉字只数 [\\u4e00-\\u9fa5]；对话用 novel-core.extractQuotedSpans；",
+    "汇总按汉字数加权（不是简单平均）。完整定义见 novel-metrics.js 头部注释。",
+    "★ 词汇丰富度看 mtld（长度稳健）；ttrRaw 受文本长度影响，仅同长度可比。",
+    "★ sensory* 是用字频率的粗略代理，不是语义分析（不做词性消歧/通感识别）。",
+    "★ explicitSimilePerK 是「明喻标记词/千字」，不是「比喻数量」——隐喻测不到。"
+  ]
+}

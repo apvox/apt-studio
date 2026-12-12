@@ -1,0 +1,13 @@
+#!/bin/sh
+# 提交前快门：tsc + vitest + check:corpus。
+#
+# 为什么只跑这三条：提交是高频动作，门太多会让人开始用 --no-verify；
+# check:ipc / check:css / 构建留给 CI（CI 一定完整跑）。
+#
+# 启用（每人一次，仓库不默认强装）：
+#   git config core.hooksPath .githooks
+# 停用：
+#   git config --unset core.hooksPath
+
+set -e
+npm run verify:fast

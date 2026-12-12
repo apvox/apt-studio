@@ -1,0 +1,80 @@
+{
+  "$comment": "提示词单一真源清单。真源在 prompts/*.md；runner 读取的是副本（因为 wuqiao 运行时读 ~/.config/wuqiao/）。改真源后跑 pnpm prompts:sync。",
+  "version": 2,
+  "updated": "2026-11-23",
+  "files": [
+    {
+      "id": "l0",
+      "src": "prompts/l0-core.md",
+      "target": "prompts/l0-core.md",
+      "cap": 3600,
+      "delivery": "novel_read_state → 写作规则_L0（每章必达）",
+      "role": "L0 核心：开局/节奏/信息/人/语言/自查，动笔前必须同时在场"
+    },
+    {
+      "id": "l1-skill",
+      "src": "resources-extra/config/wuqiao/skills/novel-style/SKILL.md",
+      "target": "skills/novel-style/SKILL.md",
+      "delivery": "novel_get_style_rules(part=skill) 按需",
+      "role": "L1 全量文风规则：推进铁律/毒点/视角/声音/对话/弧线"
+    },
+    {
+      "id": "l2-forbidden",
+      "src": "resources-extra/config/wuqiao/skills/novel-style/references/forbidden.md",
+      "target": "skills/novel-style/references/forbidden.md",
+      "delivery": "novel_get_style_rules(part=forbidden) 按需",
+      "role": "禁词表与替代思路（Tier1/Tier2）"
+    },
+    {
+      "id": "l2-examples",
+      "src": "resources-extra/config/wuqiao/skills/novel-style/references/",
+      "target": "skills/novel-style/references/",
+      "delivery": "novel_get_style_rules(part=examples) 按需",
+      "role": "好例/坏例/细读/溯源"
+    },
+    {
+      "id": "agents",
+      "src": "resources-extra/config/wuqiao/AGENTS.md",
+      "target": "AGENTS.md",
+      "delivery": "wuqiao 每轮自动注入",
+      "role": "工作流与工具契约（不含文风细则）"
+    },
+    {
+      "id": "role-outline",
+      "src": "prompts/roles/outline.md",
+      "target": "prompts/roles/outline.md",
+      "cap": 1600,
+      "delivery": "大纲/细纲阶段由 novel_plan 注入",
+      "role": "领域角色说明：只在该领域工作时注入，不干扰别的领域"
+    },
+    {
+      "id": "role-deconstruct",
+      "src": "prompts/roles/deconstruct.md",
+      "target": "prompts/roles/deconstruct.md",
+      "cap": 1600,
+      "delivery": "拆书时由 novel_deconstruct 注入",
+      "role": "领域角色说明：只在该领域工作时注入，不干扰别的领域"
+    },
+    {
+      "id": "role-review",
+      "src": "prompts/roles/review.md",
+      "target": "prompts/roles/review.md",
+      "cap": 1600,
+      "delivery": "评审时由 novel_review 注入",
+      "role": "领域角色说明：只在该领域工作时注入，不干扰别的领域"
+    },
+    {
+      "id": "role-check",
+      "src": "prompts/roles/check.md",
+      "target": "prompts/roles/check.md",
+      "cap": 1600,
+      "delivery": "一致性/常识核对时由 novel_consistency 注入",
+      "role": "领域角色说明：只在该领域工作时注入，不干扰别的领域"
+    }
+  ],
+  "notes": [
+    "改 prompts/l0-core.md 是改行为的唯一入口；不要再去 novel-core.js 里改字符串。",
+    "sync 会写入 resources-extra/config/wuqiao/prompts/ 与 ~/.config/wuqiao/prompts/。",
+    "prompts:check 比对 sha256，副本落后就报错并给出缺失文件清单。"
+  ]
+}

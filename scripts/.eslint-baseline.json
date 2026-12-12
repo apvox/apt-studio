@@ -1,0 +1,4 @@
+{
+  "maxWarnings": 78,
+  "note": "eslint 警告水位线：只能减不能增。修掉一条就把这个数减一；清到 0 时删掉本文件（verify.mjs 会退回 0）。为什么不是 0：仓库现存 78 条历史警告（react-hooks 的 set-state-in-effect / refs / fast-refresh），一次清完会把功能提交变成顺手大改。"
+}

@@ -1,0 +1,6 @@
+[
+  { "label": "禁词-涅槃重生", "pattern": "涅槃|重生", "type": "regex", "flags": "g", "severity": "medium", "fixInstruction": "将'涅槃/重生'替换为'蜕变/新生/重来'等口语化表达" },
+  { "label": "禁词-灵魂的共鸣", "pattern": "灵魂的共鸣", "type": "string", "severity": "high", "fixInstruction": "删除，改为具体的身体反应或情感描写" },
+  { "label": "禁词-如同", "pattern": "如同", "type": "string", "severity": "low", "fixInstruction": "将'如同'删掉或改为'像'，只在必要时保留" },
+  { "label": "句式-每当就会", "pattern": "每当[^。]{1,30}就会[^。]{1,30}[。]", "type": "regex", "flags": "g", "severity": "high", "fixInstruction": "将'每当X就会Y'改为具体的一次性事件描写" }
+]

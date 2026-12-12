@@ -1,0 +1,469 @@
+/* ============================================================================
+ * WuQiao 设计 token 层
+ * ----------------------------------------------------------------------------
+ * 分三层：
+ *   static  原始调色板，只放色阶，不带语义
+ *   alias   语义 token（bg-layer / border / label / button / brand），只引用 static
+ *   适配    最下面的 :root 与 html.light 里把 WuQiao 的 --color-* 指向 alias
+ *
+ * 为什么不让 --color-* 直接写十六进制：主题色要换的时候，只改本文件的 static
+ * 色阶，WuQiao 的 33 个语义变量自动跟着走。旧版把色值散在 9 套主题里，改一次要
+ * 手动对 9 处，对漏一处就是"看起来改了其实没改"。
+ *
+ * 只覆盖 dark（默认主题）与 light 两套。galaxy / paper / mojing-paper / ink-paper /
+ * mist-mountain / bamboo-grove / crimson-dusk 是 WuQiao 自有的国风主题，继续在
+ * index.css 里维护自己的值，不走这一层。
+ * ========================================================================== */
+
+:root {
+  /* ===== static：原始色阶（只保留 WuQiao 会用到的族） ===== */
+  --dsw-static-neutral-bluish-00: #ffffff;
+  --dsw-static-neutral-bluish-50: #f9fafb;
+  --dsw-static-neutral-bluish-55: #f5f7fa;
+  --dsw-static-neutral-bluish-60: #f5f6f7;
+  --dsw-static-neutral-bluish-75: #f1f3f5;
+  --dsw-static-neutral-bluish-90: #edf0f4;
+  --dsw-static-neutral-bluish-100: #ebedf2;
+  --dsw-static-neutral-bluish-150: #e9ecf2;
+  --dsw-static-neutral-bluish-200: #e1e5ee;
+  --dsw-static-neutral-bluish-300: #cfd3d6;
+  --dsw-static-neutral-bluish-310: #cad2db;
+  --dsw-static-neutral-bluish-400: #adb2b8;
+  --dsw-static-neutral-bluish-500: #979da6;
+  --dsw-static-neutral-bluish-600: #81858c;
+  --dsw-static-neutral-bluish-700: #61666b;
+  --dsw-static-neutral-bluish-750: #43454a;
+  --dsw-static-neutral-bluish-800: #353638;
+  --dsw-static-neutral-bluish-850: #2c2c2e;
+  --dsw-static-neutral-bluish-875: #232324;
+  --dsw-static-neutral-bluish-900: #1b1b1c;
+  --dsw-static-neutral-bluish-950: #151517;
+  --dsw-static-neutral-bluish-1000: #0f1115;
+
+  --dsw-static-neutral-00: #ffffff;
+  --dsw-static-neutral-1000: #000000;
+  --dsw-static-neutral-50: #fafafa;
+  --dsw-static-neutral-100: #f5f5f5;
+  --dsw-static-neutral-150: #ededed;
+  --dsw-static-neutral-200: #e5e5e5;
+  --dsw-static-neutral-250: #dcdcdc;
+  --dsw-static-neutral-300: #d4d4d4;
+  --dsw-static-neutral-400: #a2a4a6;
+  --dsw-static-neutral-500: #7f8287;
+  --dsw-static-neutral-550: #65676b;
+  --dsw-static-neutral-600: #545557;
+  --dsw-static-neutral-700: #3c3c3d;
+  --dsw-static-neutral-800: #292929;
+  --dsw-static-neutral-850: #212123;
+  --dsw-static-neutral-900: #0f0f0f;
+
+  --dsw-static-deepseek-50: #edf3fe;
+  --dsw-static-deepseek-100: #e4edfd;
+  --dsw-static-deepseek-200: #d3e2ff;
+  --dsw-static-deepseek-300: #b7c8fe;
+  --dsw-static-deepseek-400: #7aaaff;
+  --dsw-static-deepseek-450: #5686fe;
+  --dsw-static-deepseek-500: #4176e6;
+  --dsw-static-deepseek-600: #4868b2;
+  --dsw-static-deepseek-800: #34415b;
+  --dsw-static-deepseek-900: #283142;
+
+  --dsw-static-blue-50: #eff6ff;
+  --dsw-static-blue-300: #93c5fd;
+  --dsw-static-blue-400: #60a5fa;
+  --dsw-static-blue-450: #4d93f8;
+  --dsw-static-blue-500: #3b82f6;
+  --dsw-static-blue-600: #2563eb;
+  --dsw-static-blue-800: #1e40af;
+  --dsw-static-blue-900: #0e3074;
+
+  --dsw-static-red-50: #fef2f2;
+  --dsw-static-red-100: #fee2e2;
+  --dsw-static-red-400: #f25a5a;
+  --dsw-static-red-500: #ef4444;
+  --dsw-static-red-600: #ec1313;
+  --dsw-static-red-900: #570c0c;
+
+  --dsw-static-green-100: #e6faed;
+  --dsw-static-green-400: #4ed17e;
+  --dsw-static-green-500: #22c55e;
+  --dsw-static-green-900: #233c2c;
+
+  --dsw-static-amber-100: #fef5e7;
+  --dsw-static-amber-400: #f7ad31;
+  --dsw-static-amber-500: #f59e0b;
+  --dsw-static-amber-600: #dd8629;
+  --dsw-static-amber-900: #27241f;
+
+  --dsw-static-violet-400: #a78bfa;
+  --dsw-static-violet-600: #7c3aed;
+
+  /* ===== base：字体 / 圆角 / 动效标尺（来自 base.css） ===== */
+  --dsw-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --dsw-font-family-brand: 'Montserrat', var(--dsw-font-family);
+  --dsw-radius-xs: 4px;
+  --dsw-radius-sm: 8px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-xl: 20px;
+  --dsw-radius-panel: 28px;
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== alias：语义层（dark，默认主题） ===== */
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-overlay: var(--dsw-static-neutral-bluish-700);
+  --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-bg-skeleton: rgba(255, 255, 255, 0.08);
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.5);
+  --dsw-alias-bg-mask-2: rgba(0, 0, 0, 0.2);
+  --dsw-alias-bg-mask-3: rgba(0, 0, 0, 0.48);
+
+  --dsw-alias-border-l1: rgba(255, 255, 255, 0.06);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
+  --dsw-alias-border-l3: rgba(255, 255, 255, 0.16);
+  --dsw-alias-border-l4: rgba(255, 255, 255, 0.2);
+  --dsw-alias-border-selected: var(--dsw-static-neutral-bluish-400);
+
+  --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-300);
+  --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-400);
+  --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-600);
+  --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-label-on-color: var(--dsw-static-neutral-bluish-00);
+
+  --dsw-alias-brand-primary: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-brand-primary-invert: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-brand-text: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-brand-accent: var(--dsw-static-deepseek-450);
+
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: var(--dsw-static-neutral-bluish-100);
+  --dsw-alias-button-primary-dimmed: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-button-ghost-active-fill: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-button-ghost-active-hover: var(--dsw-static-neutral-bluish-700);
+  --dsw-alias-button-ghost-active-border: var(--dsw-static-neutral-bluish-600);
+  --dsw-alias-button-elevated-fill: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-button-floating-fill: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-button-floating-hover: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-button-contrast-fill: var(--dsw-static-neutral-bluish-50);
+  --dsw-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
+  --dsw-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
+  --dsw-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
+
+  --dsw-alias-scrollbar-bg-l1: var(--dsw-static-neutral-700);
+  --dsw-alias-scrollbar-bg-l2: var(--dsw-static-neutral-600);
+  --dsw-alias-scrollbar-hover-l1: var(--dsw-static-neutral-600);
+  --dsw-alias-scrollbar-hover-l2: var(--dsw-static-neutral-550);
+
+  --dsw-alias-chart-messages: var(--dsw-static-blue-450);
+  --dsw-alias-chart-system: var(--dsw-static-neutral-bluish-400);
+  --dsw-alias-chart-tools: var(--dsw-static-violet-400);
+
+  /* ===== 适配：WuQiao 的 33 个 --color-* 全部指向 alias ===== */
+  --color-bg: var(--dsw-alias-bg-layer-1);
+  --color-panel: var(--dsw-alias-bg-layer-2);
+  --color-sidebar: var(--dsw-alias-bg-layer-2);
+  --color-editor-bg: var(--dsw-alias-bg-layer-1);
+  --color-statusbar: var(--dsw-alias-bg-layer-2);
+  --color-border: var(--dsw-alias-border-l2);
+  --color-hover: var(--dsw-alias-bg-layer-3);
+  --color-active: var(--dsw-alias-button-ghost-active-fill);
+  --color-text: var(--dsw-alias-label-secondary);
+  --color-text-primary: var(--dsw-alias-label-primary);
+  --color-text-secondary: var(--dsw-alias-label-tertiary);
+  /* ★2026-11-19 修：原来是 label-dimmed（dark 下 = neutral-bluish-750 = rgb(67,69,74)），
+     在 bg rgb(35,35,36) 上对比度只有 1.8:1 —— 界面上"还没有打开小说""1 章 · 1,744 字"
+     这一类次要文字基本看不见。dimmed 是给禁用态用的，不该给正文旁白用。
+     改成 caption（600 = rgb(129,133,140)，3.9:1），和 light 主题的语义对齐。 */
+  --color-text-muted: var(--dsw-alias-label-caption);
+  /* ★2026-12-01 默认（dark）主题的主色从品牌蓝 #5686fe 换成中性墨灰 #6f6a62。
+     用户原话：「我说的蓝色高亮不是夜墨的那个，夜墨那个蓝色还是很好看的改回去，
+     我说的是默认主题新建这种是蓝色的不好看，要么换搭配的灰色或者黑色」。
+     选 #6f6a62 的理由：白字压在上面 5:1（新建这类主按钮全是白字），
+     在 #232324 的底上又不至于像纯黑按钮那样糊成一块。
+     夜墨（night-ink）的蓝另有一份，不受这里影响。 */
+  --color-accent: #6f6a62;
+  --color-accent-rgb: 111, 106, 98;
+  --color-success: var(--dsw-static-green-500);
+  --color-warning: var(--dsw-static-amber-500);
+  --color-error: var(--dsw-static-red-500);
+  --color-info: var(--dsw-static-blue-500);
+  --color-editor-selection: color-mix(in srgb, var(--dsw-static-deepseek-450) 20%, transparent);
+  --color-editor-cursor: var(--dsw-alias-label-primary);
+  --color-editor-gutter: var(--dsw-alias-bg-layer-1);
+  --color-editor-active-line: var(--dsw-alias-bg-layer-2);
+  --color-skeleton: var(--dsw-alias-bg-skeleton);
+  --color-focus-ring: #a8a29a;
+  --color-statusbar-text: var(--dsw-alias-label-tertiary);
+  --color-activity-bar: var(--dsw-alias-bg-layer-1);
+  --color-activity-icon: var(--dsw-alias-label-tertiary);
+  --color-activity-icon-active: var(--dsw-alias-label-primary);
+  /* 活动栏那颗竖条比主色亮一档：#6f6a62 压在 #232324 的活动栏上几乎看不见 */
+  --color-activity-indicator: #a8a29a;
+  --color-bg-elevated: var(--dsw-alias-bg-layer-3);
+}
+
+/* ===== alias：浅色主题覆盖 ===== */
+html.light {
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-overlay: var(--dsw-static-neutral-bluish-150);
+  --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-60);
+  --dsw-alias-bg-skeleton: rgba(0, 0, 0, 0.04);
+  --dsw-alias-bg-mask-1: rgba(0, 0, 0, 0.24);
+  --dsw-alias-bg-mask-2: rgba(0, 0, 0, 0.12);
+  --dsw-alias-bg-mask-3: rgba(0, 0, 0, 0.48);
+
+  --dsw-alias-border-l1: rgba(0, 0, 0, 0.04);
+  --dsw-alias-border-l2: rgba(0, 0, 0, 0.1);
+  --dsw-alias-border-l3: rgba(0, 0, 0, 0.12);
+  --dsw-alias-border-l4: rgba(0, 0, 0, 0.16);
+
+  --dsw-alias-label-primary: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-label-secondary: var(--dsw-static-neutral-bluish-700);
+  --dsw-alias-label-tertiary: var(--dsw-static-neutral-bluish-600);
+  --dsw-alias-label-caption: var(--dsw-static-neutral-bluish-400);
+  --dsw-alias-label-dimmed: var(--dsw-static-neutral-bluish-200);
+  --dsw-alias-label-on-color: var(--dsw-static-neutral-bluish-00);
+
+  --dsw-alias-brand-primary: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-brand-primary-invert: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-brand-text: var(--dsw-static-neutral-bluish-1000);
+  --dsw-alias-brand-accent: var(--dsw-static-deepseek-500);
+
+  --dsw-alias-button-primary-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-primary-hover: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-button-primary-dimmed: var(--dsw-static-neutral-bluish-100);
+  --dsw-alias-button-ghost-active-fill: var(--dsw-static-neutral-bluish-100);
+  --dsw-alias-button-ghost-active-hover: var(--dsw-static-neutral-bluish-150);
+  --dsw-alias-button-ghost-active-border: var(--dsw-static-neutral-bluish-500);
+  --dsw-alias-button-elevated-fill: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-button-floating-fill: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-button-floating-hover: var(--dsw-static-neutral-bluish-75);
+  --dsw-alias-button-contrast-fill: var(--dsw-static-neutral-bluish-700);
+  --dsw-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
+  --dsw-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
+  --dsw-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
+
+  --dsw-alias-scrollbar-bg-l1: var(--dsw-static-neutral-200);
+  --dsw-alias-scrollbar-bg-l2: var(--dsw-static-neutral-200);
+  --dsw-alias-scrollbar-hover-l1: var(--dsw-static-neutral-300);
+  --dsw-alias-scrollbar-hover-l2: var(--dsw-static-neutral-300);
+
+  /* 适配层：浅色也要重指一遍，否则会继承 dark 的 var 解析结果 */
+  --color-bg: var(--dsw-alias-bg-layer-1);
+  --color-panel: var(--dsw-alias-bg-layer-2);
+  --color-sidebar: var(--dsw-static-neutral-bluish-55);
+  --color-editor-bg: var(--dsw-alias-bg-layer-1);
+  --color-statusbar: var(--dsw-static-neutral-bluish-75);
+  --color-border: var(--dsw-alias-border-l2);
+  --color-hover: var(--dsw-static-neutral-bluish-75);
+  --color-active: var(--dsw-static-neutral-bluish-100);
+  --color-text: var(--dsw-alias-label-secondary);
+  --color-text-primary: var(--dsw-alias-label-primary);
+  --color-text-secondary: var(--dsw-alias-label-tertiary);
+  --color-text-muted: var(--dsw-alias-label-caption);
+  --color-accent: var(--dsw-alias-brand-accent);
+  --color-accent-rgb: 65, 118, 230;
+  --color-success: var(--dsw-static-green-500);
+  --color-warning: var(--dsw-static-amber-500);
+  --color-error: var(--dsw-static-red-600);
+  --color-info: var(--dsw-static-blue-500);
+  --color-editor-selection: color-mix(in srgb, var(--dsw-static-deepseek-500) 18%, transparent);
+  --color-editor-cursor: var(--dsw-alias-label-primary);
+  --color-editor-gutter: var(--dsw-static-neutral-bluish-75);
+  --color-editor-active-line: var(--dsw-static-neutral-bluish-55);
+  --color-skeleton: var(--dsw-alias-bg-skeleton);
+  --color-focus-ring: var(--dsw-alias-brand-accent);
+  --color-statusbar-text: var(--dsw-alias-label-tertiary);
+  --color-activity-bar: var(--dsw-static-neutral-bluish-75);
+  --color-activity-icon: var(--dsw-alias-label-caption);
+  --color-activity-icon-active: var(--dsw-alias-label-secondary);
+  --color-activity-indicator: var(--dsw-alias-brand-accent);
+  --color-bg-elevated: var(--dsw-alias-bg-layer-3);
+}
+
+/* ===== WuQiao 自有国风主题（7 套）=====
+ * 这里必须是**未分层**的普通规则：本文件的 :root 也是未分层的，
+ * 未分层对未分层才按特异性决胜负（html.mojing-paper > :root）；
+ * 一旦塞进 @layer（index.css 里原来就是 @layer theme），
+ * 分层声明永远输给未分层，主题颜色会静默失效——只有壁纸看得出来。
+ * dark / light 两套在上面（light 走 html.light，dark 走 :root 默认值）。 */
+/* Galaxy 主题 */
+html.galaxy {
+  --color-bg: #0a1628;
+  --color-panel: #111d32;
+  --color-sidebar: #0e192c;
+  --color-editor-bg: #0a1628;
+  --color-statusbar: #0a1628;
+  --color-border: #1e3050;
+  --color-hover: #162340;
+  --color-active: #1e3050;
+  --color-text: #c8d6e5;
+  --color-text-primary: #e0e8f0;
+  --color-text-secondary: #a0b0c8;
+  --color-text-muted: #6880a0;
+  --color-accent: #5b9bd5;
+  --color-accent-rgb: 91, 155, 213;
+  --color-success: #48a868;
+  --color-warning: #c9a84c;
+  --color-error: #d94f4f;
+  --color-info: #5b9bd5;
+  --color-editor-selection: rgba(91, 155, 213, 0.25);
+  --color-editor-cursor: #c8d6e5;
+  --color-editor-gutter: #111d32;
+  --color-editor-active-line: #152238;
+  --color-skeleton: #1a2a42;
+  --color-focus-ring: #5b9bd5;
+  --color-statusbar-text: #a0b0c8;
+  --color-activity-bar: #0a1628;
+  --color-activity-icon: #6880a0;
+  --color-activity-icon-active: #c8d6e5;
+  --color-activity-indicator: #5b9bd5;
+  --color-bg-elevated: #152238;
+}
+
+/* Paper 主题 */
+html.paper {
+  --color-bg: #f5f0e8;
+  --color-panel: #faf7f2;
+  --color-sidebar: #f0ebe0;
+  --color-editor-bg: #faf7f2;
+  --color-statusbar: #e8e0d0;
+  --color-border: #d8cebc;
+  --color-hover: #f0ebe0;
+  --color-active: #e8e0d0;
+  --color-text: #4a3f35;
+  --color-text-primary: #2a1f15;
+  --color-text-secondary: #6a5f55;
+  --color-text-muted: #9a8f85;
+  --color-accent: #8b5e3c;
+  --color-accent-rgb: 139, 94, 60;
+  --color-success: #5a8a3c;
+  --color-warning: #b0803c;
+  --color-error: #c44a3a;
+  --color-info: #7a6e5c;
+  --color-editor-selection: rgba(139, 94, 60, 0.2);
+  --color-editor-cursor: #4a3f35;
+  --color-editor-gutter: #f0ebe0;
+  --color-editor-active-line: #f5f0e8;
+  --color-skeleton: #e8e0d0;
+  --color-focus-ring: #8b5e3c;
+  --color-statusbar-text: #6a5f55;
+  --color-activity-bar: #e8e0d0;
+  --color-activity-icon: #9a8f85;
+  --color-activity-icon-active: #4a3f35;
+  --color-activity-indicator: #8b5e3c;
+  --color-bg-elevated: #f5f0e8;
+}
+
+/* 墨镜纸 */
+html.mojing-paper { --color-bg: #f4ecd8; --color-panel: #fcfaf5; --color-sidebar: #f8f4ea; --color-editor-bg: #fcfaf5; --color-statusbar: #f0e8d8; --color-border: #d4c4a8; --color-hover: #f8f4ea; --color-active: #f0e8d8; --color-text: #1d1a14; --color-text-primary: #1d1a14; --color-text-secondary: #4a3a25; --color-text-muted: #6f5d44; --color-accent: #b78a3d; --color-accent-rgb: 183, 138, 61; --color-success: #41612d; --color-warning: #b78a3d; --color-error: #9f3f32; --color-info: #5a6a7a; --color-editor-selection: rgba(183, 138, 61, 0.2); --color-editor-cursor: #1d1a14; --color-editor-gutter: #f8f4ea; --color-editor-active-line: #f4ecd8; --color-skeleton: #f0e8d8; --color-focus-ring: #b78a3d; --color-statusbar-text: #6f5d44; --color-activity-bar: #f0e8d8; --color-activity-icon: #8a7b63; --color-activity-icon-active: #1d1a14; --color-activity-indicator: #b78a3d; --color-bg-elevated: #f8f4ea; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* 墨纸 */
+html.ink-paper { --color-bg: #f5f0e6; --color-panel: #fffdf8; --color-sidebar: #faf6ee; --color-editor-bg: #fffdf8; --color-statusbar: #f0eadc; --color-border: #d4c8b4; --color-hover: #faf6ee; --color-active: #f0eadc; --color-text: #1d1812; --color-text-primary: #1d1812; --color-text-secondary: #4a3a25; --color-text-muted: #6f5d44; --color-accent: #8a6a2e; --color-accent-rgb: 138, 106, 46; --color-success: #4a7c59; --color-warning: #8a6a2e; --color-error: #a63d3d; --color-info: #5a7a8c; --color-editor-selection: rgba(138, 106, 46, 0.2); --color-editor-cursor: #1d1812; --color-editor-gutter: #faf6ee; --color-editor-active-line: #f5f0e6; --color-skeleton: #f0eadc; --color-focus-ring: #8a6a2e; --color-statusbar-text: #6f5d44; --color-activity-bar: #f0eadc; --color-activity-icon: #8a7b63; --color-activity-icon-active: #1d1812; --color-activity-indicator: #8a6a2e; --color-bg-elevated: #faf6ee; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* 烟霞 */
+html.mist-mountain { --color-bg: #e8f0f4; --color-panel: #f8fcff; --color-sidebar: #eef6fa; --color-editor-bg: #f8fcff; --color-statusbar: #dce8ef; --color-border: #b8ccd8; --color-hover: #eef6fa; --color-active: #dce8ef; --color-text: #1a2e38; --color-text-primary: #1a2e38; --color-text-secondary: #3d5560; --color-text-muted: #5a7280; --color-accent: #3d6a7a; --color-accent-rgb: 61, 106, 122; --color-success: #3d7a68; --color-warning: #3d6a7a; --color-error: #a64a4a; --color-info: #4a7a9a; --color-editor-selection: rgba(61, 106, 122, 0.2); --color-editor-cursor: #1a2e38; --color-editor-gutter: #eef6fa; --color-editor-active-line: #e8f0f4; --color-skeleton: #dce8ef; --color-focus-ring: #3d6a7a; --color-statusbar-text: #5a7280; --color-activity-bar: #dce8ef; --color-activity-icon: #7a92a0; --color-activity-icon-active: #1a2e38; --color-activity-indicator: #3d6a7a; --color-bg-elevated: #eef6fa; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* 竹林 */
+html.bamboo-grove { --color-bg: #e8f2e6; --color-panel: #f8fcf6; --color-sidebar: #eef8ea; --color-editor-bg: #f8fcf6; --color-statusbar: #e0ece0; --color-border: #b8d0b4; --color-hover: #eef8ea; --color-active: #e0ece0; --color-text: #1a3020; --color-text-primary: #1a3020; --color-text-secondary: #3d5c42; --color-text-muted: #5a7a60; --color-accent: #2d6a4a; --color-accent-rgb: 45, 106, 74; --color-success: #2d6a4a; --color-warning: #2d6a4a; --color-error: #a64a4a; --color-info: #4a7a8c; --color-editor-selection: rgba(45, 106, 74, 0.2); --color-editor-cursor: #1a3020; --color-editor-gutter: #eef8ea; --color-editor-active-line: #e8f2e6; --color-skeleton: #e0ece0; --color-focus-ring: #2d6a4a; --color-statusbar-text: #5a7a60; --color-activity-bar: #e0ece0; --color-activity-icon: #7a9a80; --color-activity-icon-active: #1a3020; --color-activity-indicator: #2d6a4a; --color-bg-elevated: #eef8ea; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* 胭脂 */
+html.crimson-dusk { --color-bg: #f2e4dc; --color-panel: #fff9f6; --color-sidebar: #faf0ea; --color-editor-bg: #fff9f6; --color-statusbar: #f0e0d8; --color-border: #d8b8a8; --color-hover: #faf0ea; --color-active: #f0e0d8; --color-text: #3a2028; --color-text-primary: #3a2028; --color-text-secondary: #6a4048; --color-text-muted: #8a5860; --color-accent: #a63d50; --color-accent-rgb: 166, 61, 80; --color-success: #5a7a5a; --color-warning: #a63d50; --color-error: #b83d3d; --color-info: #6a5a8a; --color-editor-selection: rgba(166, 61, 80, 0.2); --color-editor-cursor: #3a2028; --color-editor-gutter: #faf0ea; --color-editor-active-line: #f2e4dc; --color-skeleton: #f0e0d8; --color-focus-ring: #a63d50; --color-statusbar-text: #8a5860; --color-activity-bar: #f0e0d8; --color-activity-icon: #a87880; --color-activity-icon-active: #3a2028; --color-activity-indicator: #a63d50; --color-bg-elevated: #faf0ea; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* 夜墨 */
+html.night-ink { --color-bg: #0c1420; --color-panel: #121c2c; --color-sidebar: #162234; --color-editor-bg: #121c2c; --color-statusbar: #0a1018; --color-border: #2a3a52; --color-hover: #162234; --color-active: #1e2a40; --color-text: #e8eef8; --color-text-primary: #e8eef8; --color-text-secondary: #a8b8c8; --color-text-muted: #7a8aa0; --color-accent: #7a9ab8; --color-accent-rgb: 122, 154, 184; --color-success: #6fae86; --color-warning: #c2a878; --color-error: #cf8a7a; --color-info: #8fa4b0; --color-editor-selection: rgba(122, 154, 184, 0.25); --color-editor-cursor: #e8eef8; --color-editor-gutter: #162234; --color-editor-active-line: #1a2840; --color-skeleton: #1a2840; --color-focus-ring: #7a9ab8; --color-statusbar-text: #7a8aa0; --color-activity-bar: #0c1420; --color-activity-icon: #5a6a80; --color-activity-icon-active: #e8eef8; --color-activity-indicator: #7a9ab8; --color-bg-elevated: #1a2840; --font-body: 'Noto Serif SC', 'LXGW WenKai', serif; }
+
+/* ── 原生控件的配色跟随主题 ────────────────────────────────────────────────
+   <select> 展开的那张列表、滚动条、日期选择器，都不是 CSS 画的，是**浏览器画的**。
+   不给 color-scheme 时它们一律按浅色渲染——所以在深色主题里点开下拉，
+   弹出的整块白板。这条不是"再给某个下拉补个背景"，是把开关交给浏览器：
+   声明了 dark，它自己的弹层、滚动条、焦点框就都跟着深。 */
+:root { color-scheme: dark; }
+html.light,
+html.mojing-paper,
+html.ink-paper,
+html.mist-mountain,
+html.bamboo-grove,
+html.crimson-dusk { color-scheme: light; }
+
+/* ── 别名回流：让 --dsw-alias-* 跟着主题走 ─────────────────────────────
+ * 组件里那批 --dsw-alias-bg-layer-2 / label-primary / border-l3 是按上游暗色常量整理的
+ * **暗色常量**（:root 里直接绑 static neutral-bluish 刻度）。国风主题只定义了
+ * --color-*，于是设置面板、卡片、滚动条这些地方颜色不跟主题——挑墨镜纸，工作区变米黄，
+ * 一开设置还是深灰。
+ *
+ * 这里把别名统一指到 --color-*：一个主题都不用另写，新主题只要定义 --color-* 就自动跟上。
+ * 只映射真正被组件用到的那批（grep --dsw-alias- 统计出来的），没映射的继续用 :root 默认值。 */
+html.mojing-paper, html.ink-paper, html.mist-mountain,
+html.bamboo-grove, html.crimson-dusk, html.night-ink {
+  --dsw-alias-bg-base: var(--color-bg);
+  --dsw-alias-bg-layer-1: var(--color-bg);
+  --dsw-alias-bg-layer-2: var(--color-panel);
+  --dsw-alias-bg-layer-3: var(--color-bg-elevated);
+  --dsw-alias-bg-layer-4: var(--color-hover);
+  --dsw-alias-bg-module-platform: var(--color-panel);
+  --dsw-alias-bg-overlay: var(--color-bg-elevated);
+  --dsw-alias-bg-skeleton: var(--color-skeleton);
+  --dsw-alias-border-l1: var(--color-border);
+  --dsw-alias-border-l2: var(--color-border);
+  --dsw-alias-border-l3: var(--color-border);
+  --dsw-alias-border-l4: var(--color-border);
+  --dsw-alias-border-selected: var(--color-accent);
+  --dsw-alias-label-primary: var(--color-text);
+  --dsw-alias-label-primary-foreground: var(--color-bg);
+  --dsw-alias-label-secondary: var(--color-text-secondary);
+  --dsw-alias-label-tertiary: var(--color-text-muted);
+  --dsw-alias-label-caption: var(--color-text-muted);
+  --dsw-alias-label-dimmed: var(--color-text-muted);
+  --dsw-alias-label-error: var(--color-error);
+  --dsw-alias-state-error-primary: var(--color-error);
+  --dsw-alias-state-success-primary: var(--color-success);
+  --dsw-alias-state-warn-primary: var(--color-warning);
+  --dsw-alias-state-warn-label: var(--color-warning);
+  --dsw-alias-state-warning-primary: var(--color-warning);
+  --dsw-alias-state-business-primary: var(--color-accent);
+  --dsw-alias-state-idle-primary: var(--color-text-muted);
+  --dsw-alias-interactive-bg-hover: var(--color-hover);
+  --dsw-alias-interactive-bg-hover-solid: var(--color-active);
+  --dsw-alias-button-primary-fill: var(--color-accent);
+  --dsw-alias-button-primary-hover: var(--color-accent);
+  --dsw-alias-settings-card-fill: var(--color-panel);
+  --dsw-alias-settings-card-stroke: var(--color-border);
+  --dsw-alias-scrollbar-bg-l2: var(--color-border);
+  --dsw-alias-scrollbar-hover-l2: var(--color-text-muted);
+  --dsw-alias-markdown-code-block: var(--color-bg-elevated);
+}
+
+/* 聊天区内容宽度 —— 卡片 `width:100%; max-width: var(--wq-chat-content-width)`，
+ * 外面 `.frame` 用 `justify-content:center` + 左右 padding(clearance+16px) 兜住窄容器。
+ * 之前只留了类名没留这条契约 → 长题干会顶出左栏右侧看不见。 */
+:root {
+  --wq-chat-content-width: 768px;
+  --wq-composer-side-clearance: 12px;
+}
+
+/* 按钮上的前景色：主按钮是「强调色底 + 背景色字」。
+   之前只在一个主题里映射了 --dsw-alias-label-primary-foreground，
+   其余国风主题没覆盖 → 强调色底上用了暗色字/白字，保存按钮看不见（2026-11-24 实况）。
+   同批补两个一直没映射的：hover 危险底色、shimmer 字色。 */
+html.mojing-paper,
+html.ink-paper,
+html.mist-mountain,
+html.bamboo-grove,
+html.crimson-dusk,
+html.night-ink,
+html.galaxy,
+html.paper {
+  --dsw-alias-label-primary-foreground: var(--color-bg);
+  --dsw-alias-interactive-bg-hover-danger: var(--color-hover);
+  --dsw-alias-label-shimmer: var(--color-text-muted);
+}
+

@@ -1,0 +1,3336 @@
+/* ========================================================================
+ * 全局样式入口（index.css）
+ *
+ * 分层（由低到高）：
+ *   @layer theme      设计令牌：圆角、动效节奏、尺寸标尺、字体族
+ *   @layer base       全局重置、根字号与背景、细滚动条
+ *   @layer components 业务组件类（设置分节、侧栏、按钮、卡片等）
+ *   无层样式          需要压过工具类的覆盖规则（编辑器、全局兜底、动效）
+ *
+ * 自定义样式必须归入对应 @layer：未分层规则优先级高于分层规则，
+ * 写在分层里的同类覆盖会被未分层规则压过。
+ * 颜色令牌不在本文件：全部由 styles/design-tokens.css 提供，本文件不定义 --color-*。
+ * ======================================================================== */
+
+/* ===== 本地内置字体（字体文件放在 public/fonts/，不依赖网络） ===== */
+
+/* Inter：界面无衬线，可变字重 */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-style: normal;
+  src: url('/fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* Inter 斜体：仅代码块等需要 italic 的位置使用 */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-style: italic;
+  src: url('/fonts/Inter-Italic-VariableFont_opsz,wght.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* LXGW WenKai：正文阅读楷体 */
+@font-face {
+  font-family: 'LXGW WenKai';
+  font-weight: 400;
+  font-style: normal;
+  src: url('/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'LXGW WenKai';
+  font-weight: 500;
+  font-style: normal;
+  src: url('/fonts/LXGWWenKai-Medium.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* Noto Sans SC：中文无衬线 UI 字体 */
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-weight: 100 900;
+  font-style: normal;
+  src: url('/fonts/NotoSansSC-VariableFont_wght.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* Noto Serif SC：中文衬线正文字体 */
+@font-face {
+  font-family: 'Noto Serif SC';
+  font-weight: 100 900;
+  font-style: normal;
+  src: url('/fonts/NotoSerifSC-VariableFont_wght.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* ===== 样式入口 ===== */
+@import 'tailwindcss';
+
+/* 颜色与主题令牌（static / alias / 适配层），所有 --color-* 在那里定义 */
+@import './styles/design-tokens.css';
+/* 书架（首页） */
+@import './styles/landing.css';
+/* 写作台骨架：左栏页签、目录、资料、编辑区、状态栏、活动栏 */
+@import './styles/studio.css';
+/* 写作统计：打卡卡与数字排版，主页与工作台共用 */
+@import './styles/stats.css';
+
+/* ===== 设计令牌 ===== */
+@layer theme {
+  :root {
+    /* 圆角标尺：小按钮收一档，面板与容器保持大圆角 */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+
+    /* 动效节奏：组件内不再各写各的时长 */
+    --motion-fast: 120ms;
+    --motion-base: 180ms;
+    /* 进场与揭示：收尾快、起步快、中段稳 */
+    --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+    /* 标准 UI 曲线 */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /* 尺寸标尺：标题栏高度 */
+    --height-titlebar: 36px;
+
+    /* 字体族：界面无衬线 / 等宽 / 正文衬线 */
+    --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+    --font-body: 'Noto Serif SC', 'LXGW WenKai', serif;
+
+    /* 滚动条轨道：不单独着色，直接透出容器表面 */
+    --scrollbar-track-bg: transparent;
+  }
+}
+
+/* ===== 全局基础 ===== */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  /* 缩放轴与文字阶梯必须独立成一条 :root 规则：
+     运行时由主题层在 <html> 上写内联样式覆盖 --ui-scale；
+     若 body / #root 各自再声明一份，会用自己的值盖掉继承来的缩放值。 */
+  :root {
+    --ui-scale: 1;
+
+    /* 四档文字阶梯固定 px：缩放只作用于编辑区，界面文字保持恒定 */
+    --ui-text-caption: 12px;    /* 最小可读：徽章、计数、时间戳 */
+    --ui-text-label: 13px;      /* 标签：次要文字、按钮、菜单项 */
+    --ui-text-body: 14px;       /* 正文默认 */
+    --ui-text-emphasis: 15px;   /* 强调：标题、对话正文 */
+  }
+
+  html, body, #root {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--color-text);
+    /* 根层背景保持透明；各主题 / 进入项目后的底色由下面带条件的 body 规则给出。
+       窗口本身是透明的，壁纸模式下注入的 body 背景会覆盖本行。 */
+    background-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 浅色主题：根层补底色，避免透出窗口暗底 */
+  html.light body, html.light #root {
+    background-color: var(--color-bg);
+  }
+
+  /* 进入项目后恢复背景色 */
+  body.project-opened {
+    background-color: var(--color-bg);
+  }
+
+  /* 默认深色（<html> 上无主题 class）补底色；带壁纸的主题各自有 class，被下面的
+     :not() 排除在外，仍走透明透出壁纸的路径。 */
+  html:not(.light):not(.mojing-paper):not(.ink-paper):not(.mist-mountain):not(.bamboo-grove):not(.crimson-dusk):not(.night-ink):not(.dark) body {
+    background-color: var(--color-bg);
+  }
+
+  /* 滚动条：始终可见但极淡，悬停变清晰，不挡拖拽 */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track-bg);
+  }
+
+  ::-webkit-scrollbar-track:hover {
+    background: rgba(128, 132, 140, 0.04);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(128, 132, 140, 0.12);
+    border-radius: 3px;
+    transition: background 0.3s;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(128, 132, 140, 0.45);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background: rgba(128, 132, 140, 0.7);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* 编辑器滚动条适配主题 */
+  .cm-editor ::-webkit-scrollbar-thumb {
+    background: rgba(128, 132, 140, 0.1);
+  }
+
+  .cm-editor ::-webkit-scrollbar-thumb:hover {
+    background: rgba(128, 132, 140, 0.4);
+  }
+}
+
+@layer components {
+/* 别名令牌层：把外部样式引用的令牌名接到本项目的主题色上。
+   这些令牌全部引用 --color-*，切换主题时各套主题颜色自动跟随。 */
+:root {
+  /* 文字三级 */
+  --dsw-alias-label-primary: var(--color-text-primary);
+  --dsw-alias-label-secondary: var(--color-text-secondary);
+  --dsw-alias-label-tertiary: var(--color-text-muted);
+
+  /* 边框四级：l1 最明显（分隔）、l4 最淡（输入框描边） */
+  --dsw-alias-border-l1: var(--color-border);
+  --dsw-alias-border-l2: var(--color-border);
+  --dsw-alias-border-l3: var(--color-border);
+  --dsw-alias-border-l4: var(--color-border);
+
+  /* 背景层：1 最底、4 最靠前 */
+  --dsw-alias-bg-layer-1: var(--color-bg);
+  --dsw-alias-bg-layer-2: var(--color-panel);
+  --dsw-alias-bg-layer-3: var(--color-hover);
+  --dsw-alias-bg-layer-4: var(--color-active);
+  /* 模块底：内层要浮起来，比卡片亮一档 */
+  --dsw-alias-bg-module-platform: var(--color-hover);
+  --dsw-alias-bg-skeleton: var(--color-active);
+  --dsw-alias-bg-mask-1: color-mix(in srgb, #000 45%, transparent);
+
+  /* 卡片：填充 + 描边。层与层之间靠填充对比分开，不靠描边 */
+  --dsw-alias-settings-card-fill: var(--color-panel);
+  --dsw-alias-settings-card-stroke: var(--color-border);
+
+  /* 交互悬停底 */
+  --dsw-alias-interactive-bg-hover: var(--color-hover);
+
+  /* 语义色：失败 / 警告 / 成功 / 强调 */
+  --dsw-alias-state-error-primary: var(--color-error);
+  --dsw-alias-state-warning-primary: var(--color-warning);
+  --dsw-alias-state-success-primary: var(--color-success);
+  --dsw-alias-state-business-primary: var(--color-accent);
+
+  /* 圆角标尺补齐：外部样式引用到的档位，避免变量解析为空 */
+  --dsw-radius-xs: 4px;
+  --dsw-radius-sm: 8px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-xl: 20px;
+  --dsw-radius-panel: 28px;
+
+  /* 通用动效曲线 */
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 主按钮填充与悬停、文字前景与淡化文字 */
+  --dsw-alias-button-primary-fill: var(--color-accent);
+  --dsw-alias-button-primary-hover: color-mix(in srgb, var(--color-accent) 85%, #fff);
+  --dsw-alias-label-primary-foreground: #fff;
+  --dsw-alias-label-dimmed: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+  --dsw-alias-interactive-bg-hover-solid: var(--color-active);
+  --dsw-alias-interactive-bg-hover-danger: color-mix(in srgb, var(--color-error) 12%, transparent);
+  --dsw-alias-state-warn-label: var(--color-warning);
+  --dsw-alias-scrollbar-bg-l2: var(--color-hover);
+  --dsw-alias-scrollbar-hover-l2: var(--color-active);
+  --dsw-alias-state-warn-primary: var(--color-warning);
+  --dsw-alias-state-idle-primary: var(--color-text-muted);
+
+  /* 侧栏导航项悬停 / 选中底 */
+  --dsw-specific-sidebar-nav-item-hover: var(--color-hover);
+  --dsw-specific-sidebar-nav-item-active: var(--color-active);
+
+  /* 静态中灰蓝：别名层没有对应名字的色阶 */
+  --dsw-static-neutral-bluish-400: color-mix(in srgb, var(--color-text-muted) 70%, transparent);
+
+  /* 补充文字档 */
+  --dsw-alias-label-caption: var(--color-text-muted);
+  --dsw-alias-label-error: var(--color-error);
+
+  /* 焦点环 */
+  --dsw-focus-ring-width: 2px;
+  --dsw-focus-ring-color: var(--color-accent);
+
+  /* 浮层阴影、遮罩模糊、框架留白 */
+  --dsw-elevation-prominent: 0 12px 32px color-mix(in srgb, #000 45%, transparent);
+  --dsw-mask-blur: blur(2px);
+  --wq-frame-overlay-top: 24px;
+}
+
+/* ===== 设置 · 服务商与模型卡片 =====
+ * 服务商是一条带下划线的条目；展开后的编辑器是这一屏唯一的一层纸面，
+ * 模型行不再另包卡片。分组靠线与间距，主色只出现在状态与唯一主动作上。 */
+
+.wq-ms-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 720px;
+  color: var(--color-text-primary);
+}
+
+.wq-ms-title {
+  margin: 0;
+  font-family: var(--font-writing, 'Noto Serif SC', serif);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.wq-ms-intro {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.wq-ms-savedNotice {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-success);
+}
+
+.wq-ms-error {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-error);
+}
+
+/* 服务商列表：一张一张小卡，间距 8px；不再用整宽横线分割 */
+.wq-ms-rows {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.wq-ms-rowCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-settings-card-fill, var(--color-panel));
+}
+
+.wq-ms-rowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+
+/* 名字 + 状态胶囊一行，端点 + 模型数一行 */
+.wq-ms-providerInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wq-ms-providerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wq-ms-rowName {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 状态胶囊：绿点/灰点 + 字。孤点不说明"配好了还是没配" */
+.wq-ms-statusPill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1;
+  background: var(--color-hover);
+  color: var(--color-text-muted);
+}
+.wq-ms-statusPill.is-ok {
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+}
+
+/* 状态点：5px，颜色由胶囊状态决定，不再逐处内联 */
+.wq-ms-statusPill .wq-ms-credentialDot {
+  width: 5px;
+  height: 5px;
+  background: var(--dsw-alias-border-l3);
+}
+.wq-ms-statusPill.is-ok .wq-ms-credentialDot {
+  background: var(--dsw-alias-state-success-primary);
+}
+
+.wq-ms-providerMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+.wq-ms-providerMetaLabel {
+  flex: none;
+  opacity: 0.85;
+}
+.wq-ms-providerHost {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.wq-ms-providerDot {
+  flex: none;
+  opacity: 0.6;
+}
+
+/* 模型 chips：12px、无边框、低对比底 */
+.wq-ms-modelChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.wq-ms-modelChip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 190px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--color-hover);
+  color: var(--color-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wq-ms-modelChip.is-more {
+  font-family: inherit;
+  color: var(--color-text-muted);
+}
+
+/* 状态点：兼容旧引用（编辑器里不再单独用，胶囊里改 5px） */
+.wq-ms-credentialDot {
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.wq-ms-rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+/* 删除：平时隐形，hover / 键盘聚焦才出现，避免和「编辑」抢视线 */
+.wq-ms-providerDanger {
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+.wq-ms-rowCard:hover .wq-ms-providerDanger,
+.wq-ms-providerDanger:focus-visible {
+  opacity: 1;
+}
+
+/* 按钮骨架：高度 28、圆角 6、12px 字、无底色。
+   主按钮不用强调色实底：各主题强调色深浅不一，实底还得再配一个前景字色；
+   强调色掺 18% + 正文色字，任何主题下都读得清。 */
+.wq-ms-primaryButton,
+.wq-ms-secondaryButton,
+.wq-ms-dangerButton,
+.wq-ms-addButton,
+.wq-ms-addModelButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms linear, color 120ms linear, border-color 120ms linear;
+}
+
+.wq-ms-primaryButton {
+  height: 30px;
+  padding: 0 16px;
+  font-weight: 500;
+  /* 主按钮 = 墨底纸字：最深的那块 + 最亮的那行字，对比度自带，
+     不需要为每个主题再配一个 on-accent 前景色 */
+  color: var(--color-bg);
+  background: var(--color-text-primary);
+  border-color: transparent;
+}
+.wq-ms-primaryButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-text-primary) 86%, var(--color-accent));
+}
+/* 不可保存时退回一条边框：不压透明度，避免字和底一起变淡 */
+.wq-ms-primaryButton:disabled {
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  background: transparent;
+  cursor: default;
+}
+
+.wq-ms-secondaryButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+
+.wq-ms-dangerButton:hover:not(:disabled) {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+}
+
+.wq-ms-secondaryButton:disabled,
+.wq-ms-dangerButton:disabled,
+.wq-ms-addButton:disabled,
+.wq-ms-addModelButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wq-ms-primaryButton:focus-visible,
+.wq-ms-secondaryButton:focus-visible,
+.wq-ms-dangerButton:focus-visible,
+.wq-ms-addButton:focus-visible,
+.wq-ms-addModelButton:focus-visible,
+.wq-ms-iconButton:focus-visible,
+.wq-ms-customizedSummary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+/* 展开后的编辑器：这一屏唯一的一层纸面 */
+.wq-ms-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  /* 墨洗：深色主题提亮、浅色主题压深，两个方向都比纸面低一层 */
+  background: color-mix(in srgb, var(--color-text-primary) 3.5%, transparent);
+}
+
+.wq-ms-editorHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+/* 名字已在行头写过，编辑器里不重复 */
+.wq-ms-editorTitle {
+  display: none;
+}
+.wq-ms-editorRoute {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wq-ms-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 字段名走批注字号：11px + 字距，和 13px 的输入值不在同一层级 */
+.wq-ms-fieldLabel {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+/* 输入框 */
+.wq-ms-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  transition: border-color 120ms linear, background-color 120ms linear;
+}
+.wq-ms-input:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+}
+.wq-ms-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, transparent);
+}
+.wq-ms-input::placeholder {
+  color: color-mix(in srgb, var(--color-text-muted) 78%, transparent);
+}
+.wq-ms-input:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 「自定义设置」：原生 details，一条细线 + 一枚小箭头 */
+.wq-ms-customized {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+.wq-ms-customizedSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 2px 0;
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+  list-style: none;
+  cursor: pointer;
+}
+.wq-ms-customizedSummary::-webkit-details-marker {
+  display: none;
+}
+.wq-ms-customizedSummary::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-right: 1.4px solid currentcolor;
+  border-bottom: 1.4px solid currentcolor;
+  transform: rotate(-45deg) translate(-1px, -1px);
+  transition: transform 120ms linear;
+}
+.wq-ms-customized[open] > .wq-ms-customizedSummary::before {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.wq-ms-customizedSummary:hover {
+  color: var(--color-text-primary);
+}
+.wq-ms-customizedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* 模型列表 */
+.wq-ms-modelList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wq-ms-modelListHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wq-ms-modelCatalogHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wq-ms-modelCatalogTitle {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  color: var(--color-text-secondary);
+}
+
+.wq-ms-modelCatalogMeta {
+  margin: 0;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 一行模型 = 一条可编辑记录：底是极淡墨洗，悬停才浮一点；
+   里面的输入框平时没有框，悬停露边、聚焦才成框。 */
+.wq-ms-modelEntry {
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+  transition: background-color 120ms linear;
+}
+.wq-ms-modelEntry:hover,
+.wq-ms-modelEntry:focus-within {
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+}
+
+.wq-ms-modelRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 4px;
+}
+
+.wq-ms-modelRow .wq-ms-input {
+  height: 28px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 12.5px;
+}
+/* 第一格是模型 ID（要照着敲的那个）：等宽字体把它和右边显示名分开 */
+.wq-ms-modelRow > .wq-ms-input:nth-of-type(1) {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Noto Sans Mono', monospace;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+.wq-ms-modelRow .wq-ms-input:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+.wq-ms-modelRow .wq-ms-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.wq-ms-iconButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--dsw-radius-sm, 5px);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.wq-ms-iconButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+.wq-ms-iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.wq-ms-modelAdvanced {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 4px 4px;
+}
+
+.wq-ms-modelField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wq-ms-modelFieldLabel {
+  font-size: 10.5px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+/* 「添加模型」是次动作：一行小字 + 加号，不占按钮的视觉重量 */
+.wq-ms-addModelButton {
+  align-self: flex-start;
+  height: 26px;
+  padding: 0 4px;
+}
+.wq-ms-addModelButton:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.wq-ms-editorActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+
+/* 添加服务商：列表下面一张整宽的卡，一条实线 + 极淡墨洗 + 圆角，内容居中，高 44 */
+.wq-ms-addBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.wq-ms-addButton {
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+}
+.wq-ms-addButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-text-primary) 26%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, transparent);
+}
+
+/* 新增模型的内联表单：已在编辑器纸面里，自己不再套盒子 */
+.wq-ms-addForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== 2026-12-07 模型设置重做 =====
+ * 目标：从「一堆小卡片 + 标签墙」收成一张设置页：
+ *   · 页头只留标题、说明和一个配置文件入口
+ *   · 服务商是一张安静的白卡，模型名不再做成胶囊
+ *   · 展开后是一条分隔线，不再套第二层纸面
+ *   · 模型行是表格式无框输入，外层只有一条细边框
+ * 下面这组规则覆盖本段上面的旧版；旧版暂留，避免误伤未迁移的引用。 */
+
+.wq-ms-section {
+  max-width: 720px;
+}
+
+.wq-ms-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wq-ms-headText {
+  min-width: 0;
+}
+
+.wq-ms-title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.wq-ms-intro {
+  margin: 6px 0 0;
+  max-width: 520px;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--color-text-muted);
+}
+
+.wq-ms-linkButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin-top: -1px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.wq-ms-linkButton:hover {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+
+.wq-ms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 20px;
+  padding: 38px 24px 34px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+  text-align: center;
+}
+.wq-ms-emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--color-hover);
+  color: var(--color-text-secondary);
+}
+.wq-ms-emptyTitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.wq-ms-emptyText {
+  max-width: 300px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--color-text-muted);
+}
+.wq-ms-empty .wq-ms-addButton {
+  width: auto;
+  min-width: 118px;
+  height: 34px;
+  margin-top: 16px;
+  border-style: solid;
+}
+
+.wq-ms-rows {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 服务商卡：0.5px 描边 + 一张卡只展开一个编辑器。 */
+.wq-ms-rowCard {
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--color-border));
+  border-radius: var(--dsw-radius-xl, 10px);
+  background: var(--dsw-alias-settings-card-fill, var(--color-panel));
+  transition: border-color 120ms linear;
+}
+.wq-ms-rowCard:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 16%, var(--color-border));
+}
+
+.wq-ms-rowHead {
+  gap: 10px;
+}
+.wq-ms-providerInfo {
+  gap: 2px;
+}
+.wq-ms-providerTitle {
+  gap: 7px;
+}
+.wq-ms-providerCount {
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.wq-ms-emptyLine {
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.wq-ms-rowName {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.wq-ms-statusPill {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+.wq-ms-statusPill.is-ok {
+  background: transparent;
+  color: var(--dsw-alias-state-success-primary);
+}
+.wq-ms-statusPill .wq-ms-credentialDot {
+  width: 4px;
+  height: 4px;
+}
+.wq-ms-statusPill.is-ok .wq-ms-credentialDot {
+  background: var(--dsw-alias-state-success-primary);
+}
+
+.wq-ms-providerMeta {
+  gap: 4px;
+  font-size: 11.5px;
+}
+.wq-ms-providerMetaLabel {
+  display: none;
+}
+.wq-ms-providerHost {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+.wq-ms-providerDot {
+  opacity: 0.45;
+}
+
+.wq-ms-modelChips {
+  gap: 0;
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.wq-ms-modelChip {
+  max-width: 210px;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.wq-ms-modelChip + .wq-ms-modelChip::before {
+  content: '·';
+  margin: 0 5px;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+.wq-ms-modelChip.is-more {
+  font-family: inherit;
+}
+
+.wq-ms-rowActions {
+  gap: 1px;
+}
+.wq-ms-secondaryButton,
+.wq-ms-primaryButton,
+.wq-ms-dangerButton,
+.wq-ms-addButton,
+.wq-ms-addModelButton {
+  border-radius: 6px;
+}
+.wq-ms-secondaryButton {
+  height: 28px;
+  padding: 0 9px;
+}
+.wq-ms-primaryButton {
+  height: 30px;
+  padding: 0 15px;
+}
+
+.wq-ms-editor {
+  gap: 14px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--dsw-radius-lg, 8px);
+  background: var(--dsw-alias-bg-module-platform, var(--color-bg));
+}
+.wq-ms-editorHeader {
+  align-items: center;
+  gap: 10px;
+}
+.wq-ms-editorTitle {
+  display: inline-flex;
+  flex: none;
+  font-size: 11.5px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+.wq-ms-editorRoute {
+  flex: 1;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+.wq-ms-field {
+  gap: 6px;
+}
+.wq-ms-fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wq-ms-fieldLabel {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+.wq-ms-fieldHint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.wq-ms-fieldHint.is-ok {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.wq-ms-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+.wq-ms-input:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.wq-ms-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 62%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.wq-ms-customized {
+  padding-top: 12px;
+}
+.wq-ms-customizedSummary {
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.wq-ms-modelList {
+  gap: 8px;
+}
+.wq-ms-modelListHead {
+  align-items: center;
+}
+.wq-ms-modelCatalogTitle {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+.wq-ms-modelCatalogMeta {
+  font-size: 11.5px;
+}
+
+.wq-ms-modelEntries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 模型条目：每条自己是一张小卡，行内只有 ID / 显示名，
+   右侧两个无字按钮（展开、删除）；容量与输入类型放在展开区。 */
+.wq-ms-modelEntry {
+  padding: 6px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-lg);
+  background: transparent;
+}
+.wq-ms-modelEntry:hover,
+.wq-ms-modelEntry:focus-within {
+  border-color: color-mix(in srgb, var(--color-text-primary) 18%, var(--dsw-alias-border-l4));
+}
+.wq-ms-modelRow {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 28px 28px;
+  gap: 6px;
+  padding: 0;
+}
+.wq-ms-modelRow .wq-ms-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.wq-ms-modelRow .wq-ms-input:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 24%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.wq-ms-modelRow .wq-ms-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 62%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.wq-ms-modelRow > .wq-ms-input:nth-of-type(1) {
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.wq-ms-modelNewRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 0.5px dashed var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-lg);
+}
+.wq-ms-modelNewRow .wq-ms-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.wq-ms-modelNewRow .wq-ms-input:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 24%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.wq-ms-modelNewRow .wq-ms-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 62%, transparent);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.wq-ms-modelNewRow .wq-ms-modelNewName {
+  font-family: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+.wq-ms-modelNewActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.wq-ms-modelNewActions .wq-ms-secondaryButton {
+  height: 28px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+.wq-ms-modelDanger {
+  opacity: 1;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+.wq-ms-modelDanger:hover {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+}
+.wq-ms-modelAdvanced {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 4px 2px;
+}
+.wq-ms-modelFieldLabel {
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+/* 输入类型与容量同一套展开区；两种类型至少保留一种。 */
+.wq-ms-modelInputTypes {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wq-ms-modelInputTypes legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.wq-ms-modelInputChoices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  min-height: 32px;
+}
+.wq-ms-checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.wq-ms-catalog {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-panel);
+}
+.wq-ms-catalogSearch {
+  padding: 8px;
+}
+.wq-ms-catalogBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--color-border);
+}
+.wq-ms-catalogList {
+  max-height: 220px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.wq-ms-modelActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: 2px;
+}
+.wq-ms-addModelButton {
+  height: 28px;
+  padding: 0 9px;
+}
+.wq-ms-addModelButton:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.wq-ms-editorActions {
+  padding-top: 12px;
+}
+
+.wq-ms-addBlock {
+  margin-top: 12px;
+}
+.wq-ms-addButton {
+  width: 100%;
+  height: 44px;
+  border: 1px dashed var(--dsw-alias-border-l3, var(--color-border));
+  border-radius: var(--dsw-radius-lg, 8px);
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.wq-ms-addButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  background: var(--color-hover);
+}
+
+.wq-ms-addForm {
+  gap: 0;
+}
+.wq-ms-formHead {
+  padding-bottom: 14px;
+}
+.wq-ms-formTitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.wq-ms-formIntro {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.wq-ms-formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+.wq-ms-formHead + .wq-ms-formSection {
+  padding-top: 0;
+  border-top: 0;
+}
+.wq-ms-formSectionHead {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.wq-ms-inputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wq-ms-inputRow .wq-ms-input {
+  flex: 1;
+  min-width: 0;
+}
+.wq-ms-inlineButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.wq-ms-inlineButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+}
+.wq-ms-inlineButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wq-ms-formGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wq-ms-checkRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 18px;
+}
+.wq-ms-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.wq-ms-formFeedback {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 12px;
+}
+.wq-ms-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-error);
+}
+.wq-ms-testOk {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-success-primary);
+}
+.wq-ms-formActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.wq-ms-formActionsSpacer {
+  flex: 1;
+}
+
+/* ===== 设置外壳：面板 + 左侧导航 + 内容列 ===== */
+
+.wq-sr-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  /* 860 × 620：比正文窄、比对话框宽；高度不顶满，设置页一屏能看到全部分组 */
+  width: 860px;
+  height: min(620px, calc(100vh - 2 * max(24px, var(--wq-frame-overlay-top, 24px))));
+  max-width: calc(100vw - 48px);
+  border-radius: var(--dsw-radius-panel);
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: var(--dsw-elevation-prominent);
+}
+
+.wq-sr-panel:focus {
+  outline: none;
+}
+
+/* 导航栏：固定宽度，独立纵向滚动 */
+.wq-sr-nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 176px;
+  padding: 20px 10px 0;
+  box-sizing: border-box;
+}
+
+.wq-sr-navTitle {
+  padding: 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.wq-sr-navList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.wq-sr-navCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 9px 16px 9px 12px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+}
+
+.wq-sr-navCell:hover {
+  background: var(--dsw-specific-sidebar-nav-item-hover);
+}
+
+.wq-sr-navCell.wq-sr-active {
+  background: var(--dsw-specific-sidebar-nav-item-active);
+}
+
+/* 图标给定宽居中框：不同图标墨迹宽度不一，定宽后中心落在同一竖线，标签从同一 x 起排 */
+.wq-sr-navIcon {
+  flex: none;
+  width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wq-sr-navLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 内容列 */
+.wq-sr-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wq-sr-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  height: 54px;
+  padding: 20px 14px 8px 10px;
+  box-sizing: border-box;
+}
+
+.wq-sr-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 紧凑关闭按钮 */
+.wq-sr-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  color: var(--dsw-alias-label-primary);
+}
+
+.wq-sr-close:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* 选项区：纵向滚动 */
+.wq-sr-options {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+}
+
+/* ===== 设置行原语：字段、标签、提示 ===== */
+
+.wq-sf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+}
+
+.wq-sf-field + .wq-sf-field {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.wq-sf-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+
+.wq-sf-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* 「扁平」设置表单：相邻字段不用分隔线，靠 22px 间距分层。
+   通用设置与提示词页用这一类。 */
+.wq-sf-flat {
+  padding-top: 8px;
+}
+.wq-sf-flat .wq-sf-field {
+  padding: 0;
+}
+.wq-sf-flat .wq-sf-field + .wq-sf-field {
+  margin-top: 22px;
+  border-top: 0;
+}
+
+/* 通用页：书库位置 → 分隔线 → 行为 → 分隔线 → 危险操作。
+   不用 .wq-sf-flat 的「相邻字段 22px」，三段各有自己的间距。 */
+.wq-general .wq-sf-field { padding: 0; gap: 8px; }
+/* 书库位置是这一页第一行，不要再吃 .wq-dataRow 的 10px 上边距 */
+.wq-general .wq-dataRow { margin-top: 0; }
+/* 助手名称行与下面的问题分开：上一项是 .wq-dataRow，不是 .wq-sf-field，
+   所以不能只靠相邻字段规则，单独给“行为”组的第一项留出间距。 */
+.wq-general .wq-dataRow + .wq-sf-field {
+  margin-top: 24px;
+}
+.wq-general .wq-sf-field + .wq-sf-field {
+  margin-top: 24px;
+  border-top: 0;
+}
+.wq-sf-divider {
+  height: 0;
+  margin: 18px 0 16px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wq-sf-groupTitle {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* ===== 快捷键页 ===== */
+
+.wq-sc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.wq-sc-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-primary);
+}
+.wq-sc-head .wq-sf-hint { margin-top: 4px; }
+
+.wq-sc-group + .wq-sc-group { margin-top: 26px; }
+.wq-sc-groupHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.wq-sc-groupTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+.wq-sc-groupHint {
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.wq-sc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  min-width: 0;
+}
+.wq-sc-row + .wq-sc-row {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+.wq-sc-row.is-capturing {
+  margin: 0 -10px;
+  padding: 11px 10px;
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+.wq-sc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wq-sc-label {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+.wq-sc-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.wq-kbd {
+  min-width: 92px;
+  padding: 3px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+  text-align: center;
+  white-space: nowrap;
+}
+.wq-kbd.is-listening {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  min-width: 112px;
+}
+.wq-sc-mini {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wq-sc-mini:hover { background: var(--color-hover); }
+.wq-sc-mini.is-muted { color: var(--dsw-alias-label-tertiary); }
+.wq-sc-error {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-error, #ef4444);
+}
+
+/* 录键提示的呼吸只在动效开启时保留 */
+.wq-kbd.is-listening {
+  animation: shortcut-listen 1.6s ease-in-out infinite alternate;
+}
+@keyframes shortcut-listen {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+html[data-motion="off"] .wq-kbd.is-listening { animation: none; opacity: 1; }
+
+/* ===== 提示词页：两段主提示词 + 高级折叠 ===== */
+
+/* 三段之间 26px，不加线；两个主编辑框同高，整页能同时看全 */
+.wq-pr-block + .wq-pr-block {
+  margin-top: 26px;
+}
+
+/* 标题行：左侧「名称 + 文件名 chip」，右侧字数。
+   拆成两组而不是挤一条：字数四位数以后和文件名粘在一起，读不出边界。 */
+.wq-pr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+  min-width: 0;
+}
+.wq-pr-titleWrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.wq-pr-mainTitle {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--color-text);
+}
+/* 文件名 chip：等宽小字、浅边框，和标题拉开一档；它是"改的是哪份文件"的注释 */
+.wq-pr-chip {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
+}
+.wq-pr-mainCount {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 两个主框同高：13px / 1.65 的界面字体（中文提示词用等宽小字很累眼，这条是本次改的重点），
+   约 6 行正文 + 12px 上下 padding；两个框 + 高级折叠在 620px 高的设置面板里一屏放得下。
+   框内滚动，可手动拉高，不把页面撑长。 */
+.wq-pr-textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 148px;
+  min-height: 110px;
+  max-height: 42vh;
+  resize: vertical;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--color-editor-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.65;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.wq-pr-textarea:focus-visible,
+.wq-pr-textarea:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 13%, transparent);
+}
+/* 高级区里的单文件编辑器可以更高（那是临时展开的编辑面板，不是常驻页） */
+.wq-pr-textarea.is-tall {
+  height: 220px;
+}
+.wq-pr-textarea.is-loading {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+
+/* 编辑框下方一行：左边状态/提示，右边动作。
+   状态不再塞进标题行——标题只留名称与字数，动作永远在同一个位置。 */
+.wq-pr-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 28px;
+}
+.wq-pr-note {
+  margin-right: auto;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 文字按钮：无边框，hover 才出底色；主按钮填强调色，和「恢复默认」拉开层级 */
+.wq-pr-form { width: 100%; min-width: 0; }
+.wq-pr-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.wq-pr-action:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+.wq-pr-action.is-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+.wq-pr-action.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 88%, #fff);
+  color: #fff;
+}
+.wq-pr-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.wq-pr-error {
+  margin: 0 0 7px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--color-error);
+}
+
+/* 高级区开关：整行可点，hover 出浅底；收起时只有这一行，不占版面 */
+.wq-pr-advancedToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text) 2%, transparent);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.wq-pr-advancedToggle:hover {
+  background: var(--color-hover);
+  border-color: var(--color-border);
+}
+.wq-pr-advancedHint {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wq-pr-chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 120ms linear;
+}
+.wq-pr-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+/* 一个高级条目：一行（名称 + 何时用 + 份数），无卡片、无边框 */
+.wq-pr-entry + .wq-pr-entry {
+  margin-top: 2px;
+}
+.wq-pr-entryHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-align: left;
+}
+.wq-pr-entryHead:hover {
+  background: var(--color-hover);
+}
+.wq-pr-entryTitle {
+  flex: none;
+  color: var(--color-text-primary);
+}
+.wq-pr-entryCount {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 条目展开后的文件列表：缩进一层，仍是行，不是卡 */
+.wq-pr-entryFiles {
+  margin: 2px 0 6px 20px;
+}
+.wq-pr-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-align: left;
+}
+.wq-pr-file:hover {
+  background: var(--color-hover);
+  color: var(--color-text-secondary);
+}
+.wq-pr-fileName {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.wq-pr-fileName.is-missing {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+.wq-pr-fileStatus {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* 文件编辑器：缩进到文件名左缘，只有输入框自身有边 */
+.wq-pr-editor {
+  margin: 4px 0 8px 26px;
+}
+.wq-pr-editorHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.wq-pr-editorRel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.wq-pr-editorActions {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* 数据与位置：一行标题 + 说明 + 路径 + 动作，不加分隔线 */
+.wq-dataRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.wq-dataRowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wq-dataRowTitle {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+.wq-dataRowControl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 55%;
+}
+.wq-dataRowPath {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+/* ===== 设置表单保存按钮 ===== */
+
+.wq-sform-save {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: var(--dsw-radius-md);
+  padding: 5px 14px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-bg-layer-3);
+}
+
+.wq-sform-save:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.wq-sform-save:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+/* ===== 字体设置行：家族 / 分组 / 字号步进器 ===== */
+
+.wq-ffam-field {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+/* 分组末尾的可见行去掉分隔线 */
+.wq-fgrp-group:last-child > :last-child,
+.wq-fgrp-group:last-child > :last-child > :last-child {
+  border-bottom: 0;
+}
+
+.wq-fsz-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.wq-fsz-rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 48px;
+}
+
+.wq-fsz-title {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.wq-fsz-desc {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* 步进器：常驻箭头列 + 外部单位标签 */
+.wq-fsz-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wq-fsz-stepper {
+  position: relative; /* 箭头列锚定到胶囊右缘 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 36px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.wq-fsz-value {
+  min-width: 30px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-primary);
+}
+
+.wq-fsz-unit {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* 箭头列锚在右侧：有无箭头数值都保持胶囊居中；悬停 / 聚焦时显形。
+   用透明度隐藏而非 visibility：按钮留在 Tab 序与无障碍树里，键盘聚焦同样触发显形 */
+.wq-fsz-arrows {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+}
+
+.wq-fsz-stepper:hover .wq-fsz-arrows,
+.wq-fsz-stepper:focus-within .wq-fsz-arrows {
+  opacity: 1;
+}
+
+/* 箭头按钮：小贴片，带一层极淡的表层洗色，悬停抬成整层表层 */
+.wq-fsz-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-xs);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 75%, transparent);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.wq-fsz-arrow:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.wq-fsz-arrow:disabled {
+  color: var(--dsw-alias-label-caption);
+  cursor: default;
+}
+}
+
+@layer components {
+  /* ===== 通用小部件：图标按钮、标题栏书印 ===== */
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
+  }
+
+  .icon-btn:hover {
+    color: var(--color-text);
+    background-color: var(--color-hover);
+  }
+
+  /* 标题栏书印 + 书名路径 */
+  .wq-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    /* 左边贴着窗口边缘，只给右侧圆角：悬停时是从边上推出来的一条，不是悬浮胶囊 */
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 140ms linear;
+  }
+  .wq-brand:hover { background-color: var(--color-hover); }
+
+  /* 印章格 = 活动栏宽度，印章居中；印章落暗色活动栏、名字站侧栏色上，
+     两段颜色本身就是分隔，不需要竖线或描边 */
+  .wq-brand-slot {
+    width: 46px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .wq-brand-seal {
+    width: 19px;
+    height: 19px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    font-family: var(--font-serif, "Noto Serif SC", serif);
+    font-size: 12px;
+    line-height: 1;
+    /* 印章是背景：比正常淡一档，悬停才亮到正常 */
+    color: color-mix(in srgb, var(--color-accent) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    transition: color 160ms linear, border-color 160ms linear;
+  }
+  .wq-brand:hover .wq-brand-seal {
+    color: var(--color-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  }
+  .wq-brand-name {
+    font-family: var(--font-serif, "Noto Serif SC", serif);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--color-text-primary, var(--color-text));
+  }
+
+  /* 交互选择策略：导航、骨架、按钮这类控件区域不允许选中文字；
+     正文编辑区由各编辑器自己放开选择。 */
+  .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+    /* 触屏时长按不弹系统调用菜单；桌面端不改变现有外观 */
+    -webkit-touch-callout: none;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ===== 无层样式：需要压过工具类的全局覆盖 ===== */
+
+/* 焦点 */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus-ring);
+}
+
+/* 按钮点击后不显示方形焦点环，保持软件 UI 风格 */
+button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* 过渡全局兜底：必须列举属性，不能只写时长。
+   transition-property 默认 all，只写时长会让 font-size / width / height 等触发布局的
+   属性也吃到过渡。下面白名单只放不触发重排的视觉属性；组件自己写的简写 transition
+   特异性更高，会整份覆盖这里。 */
+*,
+*::before,
+*::after {
+  transition-property: color, background-color, border-color, outline-color,
+    fill, stroke, opacity, box-shadow, transform, filter;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ds-ease-in-out, ease);
+}
+
+/* 输入元素统一圆角，焦点环跟随元素圆角 */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea {
+  border-radius: 12px;
+}
+
+/* 输入聚焦：贴合自身边框变色，不出现分离的双环 */
+input:focus, textarea:focus,
+input:focus-visible, textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--color-focus-ring);
+}
+
+/* 全局自定义滚动条：细、圆角、无按钮。
+   这里不再写 scrollbar-width / scrollbar-color 标准属性——它们在 Chromium 里优先级
+   高于 ::-webkit-scrollbar，一旦写了所有滚动条会退回原生外观。 */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-muted);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 页签条不显示滚动条。必须写在未分层：上面的 *::-webkit-scrollbar 未分层，
+   写进 @layer 的同类规则会被它压过 */
+.st-tabbar-scroll::-webkit-scrollbar {
+  height: 0;
+  width: 0;
+  display: none;
+}
+
+/* 页签这一行任何滚动条都不出现：容器自身裁掉越界，子树滚动条宽度归零 */
+.st-tabbar,
+.st-tabbar-scroll,
+.st-tabbar-actions,
+.st-tabbar * {
+  scrollbar-width: none;
+}
+.st-tabbar::-webkit-scrollbar,
+.st-tabbar *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* 滚动条两端的三角按钮：全局关掉，不给原生外观留机会 */
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* 正文（CodeMirror）滚动条：平时透明，鼠标进正文区才浮出 */
+.cm-editor .cm-scroller::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.cm-editor .cm-scroller::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+.cm-editor:hover .cm-scroller::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-text-muted) 40%, transparent);
+}
+.cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-text-muted) 65%, transparent);
+}
+
+/* 选中文本高亮圆角，与圆角容器一致 */
+::selection {
+  border-radius: 12px;
+  background-color: var(--color-editor-selection);
+}
+*::selection {
+  border-radius: 12px;
+  background-color: var(--color-editor-selection);
+}
+
+/* ── 编辑器查找/替换条 ────────────────────────────────────────────────
+   它不是弹窗，是**停靠在正文上方的一条工具栏**。
+   · 上一版是 560px 居中卡片 + 圆角 + 投影：两侧留白，看着像浮在页面上的胶囊
+     （实测反馈"左右两边空的跟灵动岛一样"）。现在改成占满编辑区宽度的停靠条：
+     底色比正文浅半档、只有一道下边线，属于"这一页"而不是压在页面上；
+   · 内容与正文同列：max-width 与 padding 跟 .cm-content 的 680px 正文列一致，
+     查找框左边缘正对正文首字，右侧用 1fr 把按钮推开，不再有两侧空档；
+   · 两行：第一行 查找 + 三个开关 + 上一个/下一个/关闭，第二行 替换 + 替换/全部替换/全部选中；
+     用 flex 折行而不是 grid：两行共用列宽会把开关那一列撑宽，裂出空档。
+     开关做成 chip（有边框、整块可点、勾选态用 accent），不再是"系统复选框 + 灰字"；
+   · 面板容器留在文档流：正文整体下移，不遮字。 */
+.cm-editor {
+  position: relative;
+}
+.cm-panels.cm-panels-top {
+  position: static;
+  height: auto;
+  z-index: auto;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background-color: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.cm-search {
+  position: static;
+  /* 两行由 DOM 结构给：CodeMirror 建出来的是一层平铺的孩子，
+     打开面板后把它们分装进两个 .wq-search-row（见 CodeMirrorEditor 的 arrangeSearchPanel）。
+     这里只负责栏内留白与两行之间的间距；即使分装没跑成（别的入口打开了面板），
+     平铺的孩子也能在这里自然折行，不会塌成一列。 */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 6px 20px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--ui-text-label, 13px);
+  /* 这是一条控件栏，不是可读正文：双击「上一个/下一个」不该把按钮上的字选中。
+     输入框是例外，单独放开——那里面选的本来就是待查找/待替换的文本。 */
+  user-select: none;
+}
+/* 一行内部的摆放：输入框吃掉本行剩余宽度，动作与开关紧贴它右侧 */
+.cm-search .wq-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.cm-search input {
+  user-select: text;
+}
+/* DOM 里那三个 <br> 是原版用来换行的，网格自己会排，留着只会多出空行 */
+.cm-search br {
+  display: none;
+}
+.cm-search input.cm-textfield {
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--color-text) 5%, transparent) !important;
+  color: var(--color-text) !important;
+  font-size: inherit !important;
+  outline: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.cm-search input.cm-textfield::placeholder {
+  color: var(--color-text-muted);
+}
+.cm-search input.cm-textfield:focus {
+  border-color: var(--color-focus-ring, var(--color-accent)) !important;
+  background-color: color-mix(in srgb, var(--color-text) 8%, transparent) !important;
+}
+/* CodeMirror 自带的 `.cm-button` 是 `background-image: linear-gradient(...)`
+   + `border: 1px solid #888` + `border-radius: 1px`，而且亮/暗两套写死在它自己的
+   注入样式里（选择器权重与 `.cm-search .cm-button` 打平，注入顺序在后就赢）。
+   只写 background-color 是没用的：渐变画在底色之上，按钮会是白底/深灰底，
+   再叠浅色文字就成了"字看不见"。这里连同 background-image 一起按住。 */
+.cm-search button.cm-button {
+  height: 26px;
+  padding: 0 7px;
+  /* 按钮不带框：这条栏里已经有一个输入框、一个替换框和三个开关，
+     再给每个按钮描边就成了九个盒子，看起来像张表单。悬停时给一层底即可。 */
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background-image: none !important;
+  background-color: transparent !important;
+  box-shadow: none;
+  color: var(--color-text-muted) !important;
+  font-size: inherit !important;
+  cursor: pointer;
+  white-space: nowrap;
+  justify-self: start;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.cm-search button.cm-button:hover {
+  color: var(--color-text) !important;
+  background-color: var(--color-hover) !important;
+}
+/* 三个开关做成 chip：整块可点，勾选态只用 accent 一色表达，不画勾选框 */
+.cm-search label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.cm-search label:hover {
+  color: var(--color-text-secondary);
+  border-color: var(--color-text-muted);
+}
+/* 勾选框自己铺满整块 label：点击落在哪儿都算点它，键盘焦点也不丢 */
+.cm-search label input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cm-search label:has(input[type='checkbox']:checked) {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.cm-search label:has(input[type='checkbox']:focus-visible) {
+  outline: 2px solid var(--color-focus-ring, var(--color-accent));
+  outline-offset: 1px;
+}
+.cm-search button[name='close'] {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--color-text-muted) !important;
+  font-size: 16px !important;
+  line-height: 1;
+  cursor: pointer;
+  justify-self: end;
+}
+.cm-search button[name='close']:hover {
+  color: var(--color-text) !important;
+  background-color: var(--color-hover) !important;
+}
+/* 行内顺序就是 DOM 顺序——arrangeSearchPanel 已按阅读顺序把控件分进两行，
+   这里只管宽度：两个输入框各自吃掉本行剩余宽度，其余控件按内容宽紧贴排列。 */
+.cm-search input[name='search'],
+.cm-search input[name='replace'] {
+  flex: 1 1 140px;
+}
+/* 命中高亮：默认没给颜色，暗色下几乎看不出哪几处是命中 */
+.cm-searchMatch {
+  background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: 3px;
+}
+.cm-searchMatch-selected {
+  background-color: color-mix(in srgb, var(--color-accent) 48%, transparent);
+}
+
+/* 编辑器行高与纵向留白，长文本不串 */
+.cm-editor .cm-line {
+  line-height: 1.85 !important;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* 编辑区是全应用唯一跟随缩放的地方；字号从主题样式搬到这里，避免首帧用浏览器默认字号跳动，
+   也让「编辑区字号」只有一个出处 */
+.cm-editor,
+.cm-editor .cm-content {
+  font-size: calc(var(--ui-editor-font, 16px) * var(--ui-editor-scale, 1));
+}
+
+/* 编辑区里与正文同级的只读文字统一套此字号，行高跟随正文 */
+.editor-text {
+  font-size: calc(var(--ui-editor-font, 16px) * var(--ui-editor-scale, 1));
+  line-height: 1.9;
+}
+
+/* 编辑器去掉聚焦高亮横线：聚焦反馈由光标高亮承担，不需要 outline */
+.cm-editor,
+.cm-editor.cm-focused,
+.cm-editor:focus,
+.cm-editor:focus-within,
+.cm-editor:focus-visible,
+.cm-content,
+.cm-content:focus,
+.cm-content:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 窄窗口 / 挤压防重叠：flex 子项允许压缩，文字省略才真正生效 */
+.flex > *,
+.flex-row > *,
+.flex-col > *,
+[class*="flex "] > * {
+  min-width: 0;
+}
+
+/* UI 控件被压缩时保持单行，由父容器裁剪或省略，不换行错位 */
+button,
+[role="button"],
+[class*="btn"] {
+  white-space: nowrap;
+}
+
+/* ===== AI 发光按钮 ===== */
+.ai-glow {
+  background: linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 70%, white));
+  color: white;
+  border: none;
+  /* 只写会变的两个属性：all 会让浏览器盯着每个可能变的属性，徒增样式重算开销 */
+  transition: box-shadow 180ms var(--ds-ease-in-out), transform 180ms var(--ds-ease-in-out);
+}
+.ai-glow:hover {
+  box-shadow: 0 4px 20px rgba(var(--color-accent-rgb), 0.4);
+  transform: translateY(-1px);
+}
+
+/* ===== 模态与对话框进出 =====
+ * 只动 opacity 和 transform：都在合成层解决，不触发重排重绘。 */
+.wuqiao-dialog-overlay[data-state='open'] {
+  animation: wuqiao-overlay-in 160ms linear both;
+}
+.wuqiao-dialog-overlay[data-state='closed'] {
+  animation: wuqiao-overlay-out 120ms linear both;
+}
+.wuqiao-dialog-content {
+  animation: wuqiao-dialog-in 220ms var(--ease-out-quint) both;
+}
+.wuqiao-dialog-content[data-state='closed'] {
+  animation: wuqiao-dialog-out 130ms cubic-bezier(0.3, 0, 1, 1) both;
+}
+
+/* 设置面板是自搭模态，单独挂动画 */
+.wuqiao-modal-mask {
+  animation: wuqiao-overlay-in 200ms linear both;
+}
+.wuqiao-modal-panel {
+  animation: wuqiao-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes wuqiao-overlay-in {
+  from { opacity: 0; }
+}
+@keyframes wuqiao-overlay-out {
+  to { opacity: 0; }
+}
+@keyframes wuqiao-dialog-in {
+  /* 只动 opacity 和独立 scale，不动 translate：
+     弹窗居中靠容器定位，动画里写 translate/transform 会覆盖居中导致偏移 */
+  from { opacity: 0; scale: 0.985; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes wuqiao-dialog-out {
+  to { opacity: 0; }
+}
+@keyframes wuqiao-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+
+/* 动效开关（设置 → 外观 →「界面动效」）关掉时，弹窗不做位移动画；
+   透明度淡入也交给下面那条全局 0.001ms 规则，不在这里单独保留。 */
+html[data-motion="off"] .wuqiao-modal-mask,
+html[data-motion="off"] .wuqiao-dialog-overlay {
+  animation: none;
+}
+
+/* ===== 面板弹出 / 收起（侧栏、助手、历史、终端共用）=====
+ * 进场：宽度瞬时到位，面板这一层只做「淡入 + 14px 归位」。不再从屏幕外整幅推进来——
+ *   那是 220ms 的整块位图在跑，且会把面板里的 fixed 弹层拖进包含块；
+ *   14px 的归位读起来是"落定"，不是"幕布拉开"。
+ * 退场：先让当前这一块 flex-grow 收到 0（编辑区跟着长回来），内容提前淡出，
+ *   180ms 后由 WorkspacePanels 的 usePanelPresence 卸载（时长与那里的常量对齐）。
+ * 动效开关见 html[data-motion="off"]（默认开）。 */
+.panel-slide {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out-quint, cubic-bezier(0.16, 1, 0.3, 1));
+  /* 只用 backwards，不用 both：forwards 会把末帧的 opacity:1 一直按在元素上，
+     退场时 .is-closing 的淡出就被动画效果盖掉了（flex 宽度照旧能收，但看起来是"带着内容缩没"）。 */
+  animation-fill-mode: backwards;
+  /* 不写 will-change：面板常驻，常驻 will-change 等于永久提层 */
+}
+#sidebar.panel-slide { animation-name: wuqiao-panel-slide-left; }
+#history-panel.panel-slide,
+#ai-panel.panel-slide { animation-name: wuqiao-panel-slide-right; }
+#bottom.panel-slide { animation-name: wuqiao-panel-slide-bottom; }
+
+/* 退出：只作用于正在关闭的那一块。!important 是为了压过库写在行内的 flex-grow。 */
+.panel-slide.is-closing {
+  flex-grow: 0 !important;
+  flex-basis: 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: flex-grow 180ms var(--ease-out-quint, cubic-bezier(0.16, 1, 0.3, 1)),
+              opacity 110ms linear;
+}
+
+@keyframes wuqiao-panel-slide-left {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wuqiao-panel-slide-right {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wuqiao-panel-slide-bottom {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== 整页揭示（换主题 / 主页→工作台 共用）=====
+ * 主题色由令牌决定，class 一切换几千节点同帧变色；两张快照做交叉淡化，颜色不逐个插值。
+ * 快照不做 scale：整窗位图每帧重采样会掉帧并发糊，纯透明度混合代价可忽略。 */
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+  mix-blend-mode: normal;
+  animation: wuqiao-vt-fade 170ms linear both;
+}
+@keyframes wuqiao-vt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 换主题瞬间掐掉全树颜色过渡：主题一换，几千节点各挂的 120–180ms 背景 / 文字过渡
+   会连续每帧重绘，主线程被塞满。用 class 限定只在切换窗口内生效，不影响平时悬停。 */
+html.wq-theme-swap,
+html.wq-theme-swap *,
+html.wq-theme-swap *::before,
+html.wq-theme-swap *::after {
+  transition: none !important;
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+}
+/* 上面那条会打到 VT 自身动画，伪元素不匹配 *，这里显式还原 */
+html.wq-theme-swap::view-transition-new(root) {
+  animation: wuqiao-vt-fade 170ms linear both !important;
+}
+
+/* 关闭界面动效：全树的过渡 / 动画压到瞬间（0.001ms，不是 0 —— 保住 animationend）。
+   只在应用内开关关闭时生效，不跟随系统 reduced-motion。现在没有更具体的
+   「保留淡入」规则覆盖它：面板、弹窗、Toast 都是直接到终态。 */
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  transition-duration: 0.001ms;
+  animation-duration: 0.001ms;
+  animation-delay: 0ms;
+  animation-iteration-count: 1;
+  scroll-behavior: auto;
+}
+
+/* 动效关闭时不做任何进场动画：面板、弹窗、Toast、主题揭示全部走上面那条
+   0.001ms 的全局规则，直接到终态。这里不再保留「缩短版淡入」——那会让开关
+   看起来没区别（用户实测：关了动效和没关差不多）。 */
+
+/* ===== 全局禁选中（软件式 UI：正文不拖蓝，输入框与编辑器例外） ===== */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, [contenteditable], .cm-editor, .CodeMirror {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ===== 数字输入框：隐藏旋转箭头 + 透明背景 ===== */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; background-color: transparent !important; }
+input[type=number]:focus, input[type=number]:focus-visible { outline: none !important; box-shadow: none !important; }
+input[type=number]:not([class*="w-full"]):not([class*="px-3"]),
+select:not([class*="w-full"]):not([class*="px-3"]) { background-color: transparent !important; }
+
+/* ===== 面板拖拽手柄：统一单杠细线，hover 高亮 ===== */
+.resize-handle-single,
+.resize-handle-single:hover,
+.resize-handle-single:focus,
+.resize-handle-single[data-state='drag'],
+.resize-handle-single[data-resize-handle-active] {
+  /* 所有状态一致：一根 1px 细线，无 hover/drag 变化、无伪元素、无 outline */
+  background-color: var(--color-border) !important;
+  opacity: 1 !important;
+  width: 1px !important;
+  min-width: 1px !important;
+  max-width: 1px !important;
+  flex: 0 0 1px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.resize-handle-single::before,
+.resize-handle-single::after {
+  display: none !important;
+  content: none !important;
+}
+.resize-handle-single[data-orientation='vertical'],
+.resize-handle-single[data-orientation='vertical']:hover,
+.resize-handle-single[data-orientation='vertical'][data-state='drag'] {
+  width: auto !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  max-height: 1px !important;
+}
+
+/* 侧边栏不跟随缩放：侧边栏宽度是固定死像素，字号若跟着放大必然装不下，
+   只能在省略号和换行之间二选一。把缩放轴与文字阶梯在本类上复位为 1，
+   容器与内容比例恒定；继承下来的根字号已算成定值，需显式拉回 13px。 */
+.wuqiao-fixed-scale {
+  --ui-scale: 1;
+
+  --ui-text-caption: 12px;
+  --ui-text-label: 13px;
+  --ui-text-body: 14px;
+  --ui-text-emphasis: 15px;
+
+  /* 祖先上算好的衍生字号一起覆盖 */
+  --wuqiao-content-font-size: 14px;
+  --wuqiao-content-font-size-secondary: 14px;
+  --wuqiao-content-line-height: 22px;
+  --wuqiao-bubble-line-height: 22px;
+
+  font-size: 13px;
+}
+
+@layer components {
+/* ===== 插件目录：卡片网格、分组与详情 ===== */
+
+  /* 整节容器自己声明容器查询：卡片列数由这一节宽度决定，不是窗口宽度 */
+  .wq-plugin-section {
+    container: wq-plugin / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 760px;
+    color: var(--color-text);
+  }
+
+  /* 两列网格 */
+  .wq-plugin-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 卡片：拉伸到网格行高；整张卡是一个按钮 */
+  .wq-plugin-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 0.5px solid color-mix(in srgb, var(--color-border) 45%, var(--color-panel));
+    border-radius: 12px;
+    background: var(--color-panel);
+  }
+  .wq-plugin-card[data-open='true'] {
+    border-color: var(--color-border);
+  }
+  /* 一张卡展开时，同一行另一张保持自己的高度，不被拉长 */
+  .wq-plugin-card:nth-child(odd)[data-open='true'] + .wq-plugin-card,
+  .wq-plugin-card:nth-child(odd):has(+ .wq-plugin-card[data-open='true']) {
+    align-self: start;
+  }
+
+  .wq-plugin-card-content {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    padding: 12px 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wq-plugin-card-content:hover,
+  .wq-plugin-card[data-open='true'] > .wq-plugin-card-content {
+    background: var(--color-hover);
+  }
+  /* 上下文插件卡里放 Switch：卡片本身不是按钮，去掉可点击暗示 */
+  .wq-plugin-card-content[data-static='true'] {
+    cursor: default;
+  }
+  .wq-plugin-card-content[data-static='true']:hover {
+    background: transparent;
+  }
+
+  .wq-plugin-card-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .wq-plugin-card-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--ui-text-body);
+    line-height: 20px;
+    font-weight: 500;
+  }
+  /* 收起时最多两行；展开后显示全文 */
+  .wq-plugin-card-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--ui-text-caption);
+    line-height: 18px;
+    text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .wq-plugin-card[data-open='true'] .wq-plugin-card-desc {
+    display: block;
+  }
+  .wq-plugin-card-trailing {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-muted);
+  }
+
+  .wq-plugin-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* 组标题行统一 36px 高，各组副标题距标题的距离一致 */
+  .wq-plugin-group-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+  }
+  .wq-plugin-group + .wq-plugin-group {
+    border-top: 0.5px solid var(--color-border);
+    padding-top: 14px;
+  }
+  .wq-plugin-group-title {
+    font-size: var(--ui-text-body);
+    line-height: 22px;
+    font-weight: 400;
+    color: var(--color-text);
+  }
+  /* 副标题左缩进 20px，对齐组标题文字 */
+  .wq-plugin-group-sub {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    margin: -6px 0 0 20px;
+    color: var(--color-text-muted);
+    font-size: var(--ui-text-caption);
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* 副标题各部分之间用中点分隔 */
+  .wq-plugin-group-sub > * + *::before {
+    content: '\00b7';
+    padding: 0 6px;
+    color: var(--color-text-muted);
+  }
+  .wq-plugin-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--ui-text-caption);
+    line-height: 18px;
+  }
+
+  /* 容器查询：这一节窄于 520px 时，卡片从两列变一列 */
+  @container wq-plugin (max-width: 520px) {
+    .wq-plugin-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* ===== Toast 进出场 + 外观 =====
+ * 只动 opacity / transform（合成层），不碰宽高，通知条不会推动别的东西。
+ * 错误 / 警告才出来，做成一条安静告示：图标坐进浅色方块，关闭键平时隐身悬停显形，
+ * 底部 1.5px 余量线说明剩余时长。 */
+.wuqiao-toast {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 8px;
+  min-width: 232px;
+  max-width: 336px;
+  padding: 10px 10px 10px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-sidebar) 93%, transparent);
+  border: 1px solid color-mix(in srgb, var(--toast-accent, var(--color-border)) 22%, var(--color-border));
+  box-shadow:
+    0 16px 34px -20px rgba(0, 0, 0, 0.55),
+    0 1px 0 color-mix(in srgb, #fff 5%, transparent) inset;
+  backdrop-filter: blur(10px);
+  transform-origin: bottom right;
+  will-change: opacity, transform;
+}
+
+.wuqiao-toast__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--toast-accent, var(--color-accent)) 12%, transparent);
+}
+
+.wuqiao-toast__body {
+  padding-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.wuqiao-toast__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.wuqiao-toast:hover .wuqiao-toast__close,
+.wuqiao-toast__close:focus-visible {
+  opacity: 1;
+}
+.wuqiao-toast__close:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text);
+}
+
+.wuqiao-toast__actions {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.wuqiao-toast__action {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: var(--color-accent);
+  color: #fff;
+  cursor: pointer;
+}
+.wuqiao-toast__action.is-ghost {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-border) 80%, transparent);
+  color: var(--color-text-secondary);
+}
+
+/* 底部余量线：时长由 JS 写进 --toast-duration，CSS 自己跑，不参与 React 渲染 */
+.wuqiao-toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--toast-accent, var(--color-accent));
+  opacity: 0.28;
+  transform-origin: left center;
+  animation: wuqiao-toast-progress var(--toast-duration, 8s) linear forwards;
+}
+.wuqiao-toast--static::after { display: none; }
+
+@keyframes wuqiao-toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.animate-toast-enter {
+  animation: wuqiao-toast-in 260ms var(--ease-out-quint) both;
+}
+.animate-toast-exit {
+  animation: wuqiao-toast-out 180ms var(--ease-standard) both;
+}
+
+@keyframes wuqiao-toast-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes wuqiao-toast-out {
+  to { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.98); }
+}
+
+/* ===== 顶部不确定进度条 =====
+ * 项目打开 / 切库这类有明确等待、说不出百分比的操作用它；固定定位 + transform 位移，
+ * 不参与任何面板布局。 */
+.wuqiao-loading-bar {
+  position: fixed;
+  top: var(--height-titlebar);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 9997;
+  pointer-events: none;
+  overflow: hidden;
+}
+.wuqiao-loading-bar::before {
+  content: '';
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--color-accent));
+  animation: wuqiao-loading-slide 1.15s var(--ease-standard) infinite;
+}
+@keyframes wuqiao-loading-slide {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(360%); }
+}
+
+/* 动效关闭时 Toast 也直接到终态（全局规则负责），加载条停成一条静态底线。 */
+
+
+
+
+
+
+/* ===== 模型设置收口：卡片、列表与输入类型提示 ===== */
+/* 与服务商卡同一套材质：0.5px 描边、无额外底色。 */
+.wq-ms-addModelButton {
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  padding: 0 10px;
+}
+.wq-ms-addModelButton:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+
+.wq-ms-modelActions {
+  align-items: center;
+  gap: 8px;
+}
+.wq-ms-modelActions .wq-ms-modelCatalogMeta {
+  color: var(--color-text-muted);
+}
+.wq-ms-modelList {
+  gap: 8px;
+  padding-top: 2px;
+}
+.wq-ms-modelInputHint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+.wq-ms-checkLabel:has(input:disabled) {
+  color: var(--color-text-muted);
+  cursor: default;
+}

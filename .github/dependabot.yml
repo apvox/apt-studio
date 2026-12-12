@@ -1,0 +1,26 @@
+# 依赖更新的唯一入口：不开自动合并，PR 里跑 verify 再人工看。
+#
+# 为什么要这个文件：仓库此前没有任何依赖扫描/更新机制（审计 2026-12-11 的
+# "无漏洞扫描"一条）。Dependabot 每周提一次 PR，安全公告会单独标注。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # 小版本/补丁合成一个 PR，避免一周五个 PR 把 verify 队列堵住
+      minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # Electron 大版本与原生 ABI 绑定（better-sqlite3 / node-pty），升级必须人工做
+      - dependency-name: electron
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,10 @@
+#!/bin/sh
+# 提交信息快门：标题必须是英文 Conventional Commits。
+#
+# 为什么只查标题：GitHub / git log --oneline / 发布工具显示的都是 subject；
+# 正文允许引用中文界面文案（那是在记录用户可见行为）。
+#
+# 启用（与 pre-commit 共用 core.hooksPath）：
+#   git config core.hooksPath .githooks
+
+exec node "$(git rev-parse --show-toplevel)/scripts/check-commit-msg.cjs" "$1"

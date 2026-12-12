@@ -1,0 +1,40 @@
+/* 编辑器区与可拖动分隔条的样式。
+   正文排版交给 @tailwindcss/typography，这里只管「分隔条」这一件小事。 */
+
+/* react-resizable-panels 的分隔条：1px 常驻、2px 悬停/拖动。
+   颜色用 --color-text 混 45%：深色主题下是一道白光，
+   浅色主题下自动变成深灰微光 —— 硬写白色在浅色主题上会看不见。 */
+:root {
+  --color-sash-hover: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
+[data-separator] {
+  flex-shrink: 0;
+  transition-property: background;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+
+/* 横排面板之间 */
+[data-group][style*='flex-direction: row'] > [data-separator] {
+  width: 1px;
+  background: var(--color-border);
+  cursor: col-resize;
+}
+
+[data-group][style*='flex-direction: row'] > [data-separator]:is(:hover, [data-separator='dragging']) {
+  width: 2px;
+  background: var(--color-sash-hover);
+}
+
+/* 竖排面板之间 */
+[data-group][style*='flex-direction: column'] > [data-separator] {
+  height: 1px;
+  background: var(--color-border);
+  cursor: row-resize;
+}
+
+[data-group][style*='flex-direction: column'] > [data-separator]:is(:hover, [data-separator='dragging']) {
+  height: 2px;
+  background: var(--color-sash-hover);
+}

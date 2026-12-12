@@ -1,0 +1,133 @@
+// @see - https://www.electron.build/configuration/configuration
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  // appId 是 Windows 的升级身份：同一个 appId 才认成同一个应用。发布后不能再改，
+  // 否则新版会被当成另一个应用并存，旧版不会被替换。只在 1.0 发布前定一次。
+  "appId": "com.aptstudio.desktop",
+
+  /* 关掉自动重建原生模块：本机没有 VS 工具链，node-gyp 必然失败。
+     两个原生依赖都不需要现场编译：node-pty 是 N-API 自带 prebuild，
+     better-sqlite3 由 `npm run fix-native` 提供对应 Electron ABI 的那一份。
+     换机器 / 清过 node_modules / 升过 Electron 大版本之后，先跑一次 fix-native，
+     否则包里可能是 ABI 不匹配的二进制，表现为运行时才炸。
+     这台机器装了 VS 构建工具、想恢复自动重建时，删掉这一行即可。 */
+  "npmRebuild": false,
+
+  // 源码进 asar（别人拿不到直接可读的源码）
+  "asar": true,
+  /* Electron fuses：打包时把这几个运行时开关焊死，防止"改个环境变量就能把应用变成 Node"。
+     · runAsNode=false：ELECTRON_RUN_AS_NODE 不再生效（否则谁都能拿 apt-studio.exe 跑任意脚本）
+     · enableNodeOptionsEnvironmentVariable=false：NODE_OPTIONS 注入失效
+     · enableNodeCliInspectArguments=false：--inspect 调试口关掉
+     · enableCookieEncryption=true：Cookie 落盘用系统密钥加密
+     不启用 onlyLoadAppFromAsar / asar 完整性校验：这两项一旦与签名/打包细节对不上，
+     应用会直接起不来，而本机没有签名证书可回归。 */
+  "electronFuses": {
+    "runAsNode": false,
+    "enableCookieEncryption": true,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false
+  },
+  // 原生模块必须解包：asar 里的文件既不能 require 原生 binding，也不能当独立可执行文件加载
+  "asarUnpack": [
+    "node_modules/better-sqlite3/**",
+    "node_modules/@lancedb/lancedb/**",
+    // pnpm 只把它装进 .pnpm 嵌套目录，builder 不会自动带进 asar；缺了它打包版启动报 "Cannot find native binding"
+    "node_modules/@lancedb/lancedb-win32-x64-msvc/**",
+    // node-pty 的 .node / conpty.dll / OpenConsole.exe 必须落在 asar 外
+    "node_modules/node-pty/**"
+  ],
+  // productName 必须是 ASCII：中文名「无巧」在 NSIS 脚本、安装路径、下载文件名上都有编码坑。
+  // 英文品牌 Apt Studio 用于安装包、开始菜单、应用列表；窗口标题显示「无巧」。
+  "productName": "Apt Studio",
+  // 复用 node_modules/electron/dist，不从 GitHub 拉（本机拉 release 会超时）
+  "electronDist": "node_modules/electron/dist",
+  "directories": {
+    "output": "release/${version}"
+  },
+  "files": [
+    "dist/**",
+    "dist-electron/**",
+    "package.json",
+    // Apache-2.0 第 4(a) 条：分发必须随附许可副本，LICENSE 本体也要进 asar
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.txt",
+    "THIRD_PARTY_NOTICES.md",
+    "node_modules/**",
+    "!node_modules/.cache/**",
+    "!**/*.map",
+
+    // 发布瘦身：@lobehub/icons 运行时只用已打进 dist 的 Mono 图标，
+    // 下面是它的传递依赖（约 40MB，含未使用组件的许可）。若将来运行时直接 import @lobehub/ui，必须删掉。
+    "!node_modules/@lobehub/ui/**",
+    "!node_modules/@lobehub/fluent-emoji/**",
+    "!node_modules/@lobehub/emojilib/**",
+    "!node_modules/@splinetool/**",
+    "!node_modules/@giscus/**",
+    "!node_modules/@pierre/**",
+    "!node_modules/elkjs/**",
+    "!node_modules/beautiful-mermaid/**",
+
+    // node-pty 装完 61MB，运行只要 2.5MB：pdb 符号 27MB、arm64 prebuild 28MB。
+    // 真要出 Windows arm64 包，必须去掉 win32-arm64 那条，否则 arm64 上终端起不来。
+    "!node_modules/node-pty/**/*.pdb",
+    "!node_modules/node-pty/prebuilds/win32-arm64/**",
+    "!node_modules/node-pty/prebuilds/darwin-*/**",
+    "!node_modules/node-pty/third_party/conpty/*/win10-arm64/**",
+    "!node_modules/node-pty/src/**",
+    "!node_modules/node-pty/deps/**",
+  ],
+  "extraResources": [
+    // 出厂能力（人设 / 技能 / 写作工具）：首次启动复制到用户目录，老用户保留自己的改动。
+    // 排掉的东西都写明理由——备份、运行日志、样例方法论、别人的正文、一次性基线、测试 fixture 都不该出厂。
+    {
+      "from": "resources-extra/config/wuqiao",
+      "to": "app/wuqiao-default",
+      "filter": [
+        "**/*",
+        "!**/*.bak",
+        "!**/*.bak-*",
+        "!**/*.bak*",
+        "!**/*.log",
+        "!**/passage-log.txt",
+        "!skills-optional/**",
+        // 原生工具已在构建期预编译成 engine-tools/*.cjs，运行时不读模板里的 node_modules
+        "!node_modules/**",
+        // 别人的版权正文（51 个文件）；工具改成读用户自备目录。
+        // tools/corpus 是源，engine-tools/corpus 是构建时复制出来的目标，两处都要排。
+        "!tools/corpus/**",
+        "!engine-tools/corpus/**",
+        "!tools/__tests__/**",
+        "!engine-tools/__tests__/**",
+        // 写章时按当前这本书重算的本地基线，带别人的数值没有意义
+        "!tools/baselines/我们基线.json",
+        "!engine-tools/baselines/我们基线.json",
+        // 真人原句池：每章抽 3 段进写章 prompt，改为作者自备样本
+        "!skills/novel-style/references/passages/**"
+      ]
+    }
+  ],
+  "win": {
+    /* 不要写 signExecutable:false —— 那会把签名永久关死。
+       现在没有证书，electron-builder 会自己跳过（只打一条 skipped signing）；
+       以后把证书放进 CSC_LINK / CSC_KEY_PASSWORD（或配 Azure Trusted Signing），
+       同一条打包命令就自动签，不用再改配置。 */
+    // 可执行文件名跟随英文品牌但保持小写连字符：任务管理器、taskkill、进程名里都不带空格。
+    "executableName": "apt-studio",
+    "icon": "build/icon.ico",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    // 不用 ${productName}：产品名带空格，下载文件名里出现空格会在命令行和链接里被截断。
+    "artifactName": "Apt-Studio-Windows-${version}-Setup.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "_说明": "断链审计的白名单。每条必须写理由——没有理由的白名单等于把审计关掉。",
+  "exported_unused": [
+    {
+      "key": "readWritingModel",
+      "reason": "不是死代码：novel-core 内部写章路径在用（第 86/103 行），并经 `_llm` 调试出口暴露给 tools/oneoff/probe-writing-model.mjs。审计只扫 src/electron/scripts/wuqiao，扫不到 oneoff 量具，故记为\"外部无人调\"。"
+    },
+    {
+      "key": "readModelRoles",
+      "reason": "同上：resolveLLM(purpose) 内部第 86 行读它做多模型路由，`_llm` 出口给 oneoff 量具用。"
+    },
+    {
+      "key": "boardRead",
+      "reason": "不是死代码：boardBlock() 内部用它取最新结论，另外 tools/oneoff/probe-team.cjs 从 `_llm`/核心导出里读黑板给作家看。审计只扫 src/electron/scripts/wuqiao，扫不到 oneoff 量具。"
+    },
+    {
+      "key": "readFileSafe",
+      "reason": "novel-core 对工具与调试量具暴露的文件读取原语；审计只扫固定目录，扫不到 tools/oneoff 与用户扩展脚本。"
+    },
+    {
+      "key": "chapterTitlesPath",
+      "reason": "章名索引路径的公开 API，供工具与迁移脚本复用；审计扫描范围外。"
+    },
+    {
+      "key": "chapterTrashDir",
+      "reason": "删章回收站路径的公开 API，供章节删除/恢复工具复用；审计扫描范围外。"
+    },
+    {
+      "key": "resolveChapterTarget",
+      "reason": "章节目标解析的公开 API，工具层按章号/标题定位时使用；审计扫描范围外。"
+    },
+    {
+      "key": "moveChapterToTrash",
+      "reason": "删章落盘的公开 API，由章节删除工具调用；审计扫描范围外。"
+    },
+    {
+      "key": "removeChapterTitle",
+      "reason": "章名索引清理的公开 API，删章/改名工具共用；审计扫描范围外。"
+    },
+    {
+      "key": "L0_OF_RULE",
+      "reason": "L0 规则标识常量，提示词与工具共用；审计扫描范围外。"
+    },
+    {
+      "key": "clearPlanDone",
+      "reason": "细纲完成标记清理的公开 API，重写/恢复工具使用；审计扫描范围外。"
+    },
+    {
+      "key": "chapterNumberFromName",
+      "reason": "章号解析的公开 API，导入与章节工具共用；审计扫描范围外。"
+    }
+  ],
+  "write_no_read": [],
+  "undocumented_tool": [
+    {
+      "key": "novel_name",
+      "reason": "尚未验证的候选工具，构建期故意跳过（TOOL_SKIP），不进入引擎；文件保留供后续评估，不是已上线工具。"
+    }
+  ],
+  "doc_missing_file": [
+    {
+      "key": "ext-icons",
+      "reason": "注释里举的例子（「像个 ext-icons.cjs 那样的临时脚本」），不是在说仓库里应该有这个文件。"
+    },
+    {
+      "key": "check-imports",
+      "reason": "同上：说明 agent 排查问题时会在 %TEMP% 下写临时脚本，举例而已。"
+    },
+    {
+      "key": "dump",
+      "reason": "同上：注释里的举例（dump.cjs 打印现场）。"
+    },
+    {
+      "key": "t1",
+      "reason": "同上：注释里的举例（t1.cjs 试探脚本）。"
+    },
+    {
+      "key": "vitest",
+      "reason": "文档里的测试运行器名字，不是仓库里的文件名；审计把普通词当成了缺失文件。"
+    }
+  ],
+  "duplicate_impl": [
+    {
+      "key": "startup-trace.ts",
+      "reason": "主进程与渲染进程各一份启动追踪：进程边界不同、可用的 API 不同，不能合并成一份跨进程实现。"
+    }
+  ],
+  "threshold_conflict": [
+    {
+      "key": "动作密度",
+      "reason": "列出来的 0.07/0.55/0.24/0.45/0.06/0.47 全是**实测观测值**（真书两章 0.07、场景对照 0.55 vs 0.24），不是阈值。阈值已从 checkStyle 里删除——动作密度不再参与判定。"
+    },
+    {
+      "key": "自由间接%",
+      "reason": "10 是真人基线观测值，8 是已作废的旧门槛。旧门槛已从 checkStyle 删除，剩下的 8 只出现在说明文字里。"
+    },
+    {
+      "key": "信息密度/百字",
+      "reason": "3.5 是目标线，2.47 是第 1 章的实测读数（举的例），不是两个阈值。"
+    },
+    {
+      "key": "对话占比%",
+      "reason": "40 出自 src/services/prompt-templates.ts（运行时零消费的并行体系，页面上已注明不影响生成）；17.5/21/29.3 是不同样本的实测读数。不是同一套口径的两个阈值。"
+    }
+  ],
+  "action_undocumented": [],
+  "preflight_item_undocumented": []
+}

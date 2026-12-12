@@ -1,0 +1,86 @@
+name: verify
+
+# 门禁。存在的意义只有一个：让"我验过了"变成机器说了算。
+#
+# 跑什么（顺序不能反）：
+#   1) npm run build  —— tsc / engine-tools / 主进程 / 渲染层，先证明"能构建"
+#   2) npm run verify —— 13 道门：tsc / vitest / corpus / publish / release / ipc /
+#                        css / wiring / selfcheck / timeline / prompts:check /
+#                        prompts:audit / eslint(水位线)
+#
+# 以前是先 verify 再 "build renderer"，两件事只做了一半：主进程和 engine-tools 从来没在
+# CI 里构建过（tsc --noEmit 过 ≠ esbuild 打得出来），而 vitest 里有一部分测试读的正是
+# engine-tools 产物。顺序反过来之后，测的和发的是同一批东西。
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      # 不写死 pnpm 版本：package.json 的 packageManager 是唯一真源，
+      # 写死一处就等于给以后留一次"本地能装、CI 装不上"。
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # --ignore-scripts：CI 不需要 electron 二进制、不需要 C++ 工具链。
+      # better-sqlite3 / electron 的 postinstall 在这里跑只会变慢或失败。
+      - name: install
+        run: pnpm install --ignore-scripts --frozen-lockfile
+
+      - name: build
+        run: npm run build
+
+      - name: gates
+        run: npm run verify
+
+  # 打包产物只能在 Windows 上真打一次才知道对不对（原生模块、extraResources 映射、
+  # 安装包文件名）。平时不跑——它要 20 分钟且会产出 300MB 工件，手动触发即可。
+  package:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # 打包**不能** --ignore-scripts：electron 本体和 better-sqlite3 的原生二进制靠它装
+      - name: install (with native)
+        run: pnpm install --frozen-lockfile
+
+      - name: fix native
+        run: npm run fix-native
+
+      - name: build
+        run: npm run build
+
+      - name: package (unpacked)
+        run: npm run package:dir
+
+      - name: verify package
+        run: npm run verify:package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-unpacked
+          path: release/**/win-unpacked
+          if-no-files-found: error

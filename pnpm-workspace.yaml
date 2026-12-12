@@ -1,0 +1,76 @@
+# pnpm 11 配置（linker 从 .npmrc 迁移至此）
+# ★2026-08-09 教训：linker=hoisted 会让 electron-builder 的 app-builder-bin@alpha 崩溃（go 二进制 arm64 错误）
+#   用 isolated（默认虚拟存储）+ 缺失传递依赖显式加为直接依赖（flatbuffers 方案）——electron-builder 能跑且收集完整
+#
+# ★★★★★2026-10-11 修一个会让**新机器装不上**的真 bug（源码直发前查出来的）：
+#
+#   ① `allowBuilds` 里的值原本是**占位提示文字**，不是布尔：
+#        better-sqlite3: set this to true or false
+#      那是 pnpm 交互式问"要不要放行这个包的安装脚本"时**打给人看的话**，
+#      被原样存成了配置值。`allowBuilds` 的格式是 package→布尔 的映射
+#      （pnpm 自己会校验：`allowBuilds must be a YAML mapping`），存字符串是无效的。
+#        → 后果：换台机器 `pnpm install` 时构建放行状态不确定，
+#        而下面这几个包**恰恰都是必须跑安装脚本的**：
+#          · electron            → postinstall 要下载 Electron 二进制（不下就没有 electron.exe）
+#          · esbuild             → postinstall 要取平台二进制（不取就编译不了）
+#          · node-pty            → 原生模块，要编译
+#          · electron-winstaller → 打包链路要用
+#        （better-sqlite3 不在其中：它现场编译在收件人机器上必然失败，改由
+#          scripts\fix-native.ps1 直接下预编译 .node，见下面说明。）
+#      → 现在逐个显式写成 true / false。
+#
+#   ② `onlyBuiltDependencies` 漏了 `node-pty` —— 而它正是需要编译的那个。
+#      原文只列了 4 个（better-sqlite3 / electron / electron-winstaller / esbuild），
+#      node-pty 只在上面那个坏掉的 allowBuilds 里出现过。现在补上。
+#
+#   ★ 两个列表都保留：`onlyBuiltDependencies` 是**白名单**（只允许这些跑脚本），
+#     `allowBuilds` 是**逐包放行开关**。两处都写全，避免又走散。
+# pnpm 专用运行配置（pnpm 11 从本文件读；不要写进 .npmrc，npm 会报 Unknown config）
+autoInstallPeers: true
+strictPeerDependencies: false
+# 复制而非硬链接：跨盘、以及某些杀软对硬链接的误判都省了
+packageImportMethod: copy
+
+allowBuilds:
+  # better-sqlite3 在装依赖时**不编译**：prebuild-install 从 GitHub 取预编译包（国内常超时），
+  # 失败后回退 node-gyp 现场编译（收件人机器没有 VS 工具链，必挂），
+  # 一挂整个 pnpm install 就失败。改由 scripts\fix-native.ps1 从 npmmirror
+  # 直接下对应 Electron ABI 的预编译 .node（环境自检第 4 步会调它）。
+  better-sqlite3: false
+  # 这两个包带脚本但与本项目无关（protobufjs 的脚本是生成 CLI 代码用的），
+  # pnpm 11 凡"有脚本却没表态"的包都会 ERR_PNPM_IGNORED_BUILDS 退 1，
+  # 所以显式写 false。
+  "@google/genai": false
+  protobufjs: false
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+  node-pty: true
+onlyBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild
+  - node-pty
+
+# 2026-11-29 发布前安全扫描（pnpm audit --prod，registry.npmjs.org）修掉的三条传递依赖漏洞。
+# 都是纯 JS，不涉及原生编译；用 override 顶到已修复版本，避免改上游包。
+#   ini <1.3.6                    → 原型污染（better-sqlite3 的安装期依赖 prebuild-install>rc>ini）
+#   decode-uri-component <=0.5.0  → 二次复杂度 DoS（@lobehub/icons>@lobehub/ui>query-string）
+#   katex <0.18.2                 → 原型污染绕过信任限制（@lobehub/ui>remark-math）
+overrides:
+  ini: ^1.3.8
+  decode-uri-component: ^0.5.1
+  katex: ^0.18.2
+# 2026-11-30 原生化新增依赖（pi-ai）带出来的传递依赖漏洞：
+#   basic-ftp <=6.2.3   → 路径穿越/命令注入（proxy-agent>pac-proxy-agent>get-uri）
+#   undici <7.30.1      → 多项 HTTP 解析/代理问题（pi-ai 直接用 undici）
+#   zod <4.6.6          → 原型污染（各 SDK 的 zod）
+# 都顶到已修复版本；undici 留在 7.x 以免偏离 pi-ai 的运行时预期。
+  basic-ftp: ^6.2.6
+  undici: ^7.30.1
+  zod: ^4.6.7
+# 2026-11-30 electron-builder 26.15.3 的 app-builder-lib 用了 @electron/get 5.x 的
+# ElectronDownloadCacheMode，但依赖声明仍是 ^3.0.0；pnpm 隔离模式下解析到 3.0.0 后
+# 打包报 `Cannot read properties of undefined (reading 'ReadWrite')`。
+# 这里顶到 5.1.0，与 app-builder-lib 的实际用法一致。
+  "@electron/get": 5.1.0

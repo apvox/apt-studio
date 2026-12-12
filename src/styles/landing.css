@@ -1,0 +1,1527 @@
+/* ========================================================================
+ * landing.css — 书架（首页）
+ *
+ * 版式照 UI 稿 home-replica.html 的**结构**：左栏杆 232 / 四张概览卡 / 四列书卡 /
+ * 封面浮起 / ⋯ 菜单 / 弹层。颜色、圆角、字体一律走本项目 token
+ * （design-tokens.css 的 --color-*、--radius-*、--motion-*）——
+ * 稿子里的纸色渐变、2–3px 直角、Number 字体是它自己的配色实验，不是这家软件的样子。
+ *
+ * 全文只有一条几何主张：**书卡是"封面 + 两行字"，不是"缩略图 + 五行元数据"**。
+ *   信息按眼动顺序排：书名（压在封面里）→ 章/字 → 最后动笔；
+ *   路径、创建时间这些"磁盘的事"不上书架。
+ * ======================================================================== */
+
+@layer components {
+  /* 侧栏宽度只写这一份：主页的标题栏要在同一个 x 处换颜色
+     （见 .wk-titlebar--home），两处各写一个数字迟早会对不上。 */
+  :root { --wk-side-w: 268px; }
+
+  /* 主区那两团墨晕（.wk-main 和主页标题栏右半段共用一份，不然两处各抄一遍会走样）。
+     放在 :root 上而不是 .wk-root 里：标题栏在 .wk-root 外面。 */
+  :root {
+    --wk-main-glow:
+      radial-gradient(920px 420px at 88% -8%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 68%),
+      radial-gradient(760px 360px at -6% 4%, color-mix(in srgb, var(--color-text-primary) 5%, transparent), transparent 66%);
+  }
+
+  /* 主页的标题栏不是一条横贯的"帽子"：左段接侧栏色、右段接页面色 + 同一团墨晕，
+     分界那条 1px 竖线一直连到下面侧栏的 border-right 上。
+     窗口最上面那一格和下面本来就是同两张纸，只是往上延长了 36px。 */
+  .wk-titlebar--home {
+    position: relative;
+    background-image: linear-gradient(
+      90deg,
+      var(--color-sidebar) 0 calc(var(--wk-side-w) - 1px),
+      var(--color-border) calc(var(--wk-side-w) - 1px) var(--wk-side-w),
+      var(--color-bg) var(--wk-side-w) 100%
+    );
+  }
+  /* 右半段铺 .wk-main 的同款墨晕：几何按"主区那块"算（宽 = 窗宽 - 侧栏，高 = 窗高 - 标题栏），
+     所以 88% / -8% 这些百分比落在和下面完全相同的坐标上。 */
+  .wk-titlebar--home::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--wk-side-w);
+    right: 0;
+    pointer-events: none;
+    background-image: var(--wk-main-glow);
+    background-size: 100% calc(100vh - var(--height-titlebar));
+    background-repeat: no-repeat;
+  }
+
+  /* ═══════════════ 骨架 ═══════════════ */
+  .wk-root {
+    position: relative;
+    /* 父级是 TitleBar + 内容 的 flex 列：这里必须自己撑满剩下的高度，
+       `height:100%` 在 flex 子项上不算数（会被内容撑开/留白）。 */
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    overflow: hidden;
+
+    /* ── 主页自己的排版标尺 ────────────────────────────────────────────
+       原来这页散着 9 个字号（9.5/10/10.5/11/11.5/12/12.5/17/21/26）。
+       10.5 和 11.5 差 1 像素，在屏上根本读不出"这是下一级"，
+       眼睛看到的只是"一堆小字"——层级全靠颜色硬撑，撑不住就糊。
+       收成四级 + 一个展示级：相邻至少差 1.5px，或者换字重/墨色。
+       （TDesign/Arco 的字阶都是 2px 起跳、桌面最小 12px，这里按书架密度留一档 11.5。） */
+    --wk-fs-display: 26px;   /* 问候 */
+    --wk-fs-hero: 22px;      /* 当前书名 */
+    --wk-fs-title: 14px;     /* 分区标题 */
+    --wk-fs-body: 12.5px;    /* 正文：按钮、侧栏、书卡书名 */
+    --wk-fs-caption: 11.5px; /* 说明：字数、时间、计数、标签 */
+    --wk-fs-micro: 10px;     /* 只给 kbd、角标、印章这类装饰性小字 */
+
+    /* ── 三级墨色（深色主题实测对比度，底色 #232324）──────────────
+       墨 1 = 主文字      15.0:1
+       墨 2 = 说明文字     7.4:1
+       墨 3 = 最弱一级     6.0:1（提亮过的卡片面上 5.3:1）
+       原来"最弱一级"直接用 --color-text-muted（#81858c）：底色上只有 4.24:1，
+       压在本页提亮过的卡片（#2c2c2e）上只剩 3.76:1 —— 小字发糊就是它，
+       WCAG 对小字要求 4.5:1，它两头都没过。往次一级墨色混一档，六套主题都跟着变亮。 */
+    --wk-ink-1: var(--color-text-primary);
+    --wk-ink-2: var(--color-text-secondary);
+    --wk-ink-3: color-mix(in srgb, var(--color-text-muted) 60%, var(--color-text-secondary));
+
+    /* ── 主页行动色：还是主题色，只换深浅 ───────────────────────────
+       不新开色相。--color-accent 保持原样，按钮拿它往当前主题的文字色方向
+       挪 30%（深色底变浅、浅色底变深），得到同一支颜色的深/浅两档：
+         默认灰 #6f6a62 → 浅一档的灰；墨镜纸金 #b78a3d → 深一档的金；
+         夜墨蓝 #7a9ab8 → 浅一档的蓝。
+       这样按钮和页面是同一套配色，色差又足够看清；hover 再挪 40%，
+       深浅差更明显，但不是换颜色。 */
+    --wk-action: color-mix(in srgb, var(--color-accent) 70%, var(--color-text-primary));
+    --wk-action-hover: color-mix(in srgb, var(--color-accent) 60%, var(--color-text-primary));
+    --wk-action-ink: #1d1a14;
+    --wk-action-soft: color-mix(in srgb, var(--wk-action) 14%, transparent);
+    --wk-action-tint: color-mix(in srgb, var(--wk-action) 22%, transparent);
+    /* 主页的键盘焦点也跟行动色走，别在灰底上再画一圈灰 */
+    --color-focus-ring: var(--wk-action);
+
+    /* 主区左右留白：窄窗在媒体查询里改这一个值（原来三处 padding 各写一遍，改一处漏两处） */
+    --wk-pad-x: 44px;
+    /* 滚动条占位。`.wk-home` 用了 scrollbar-gutter:stable 防跳动，
+       但表头不在滚动容器里 —— 不给它补这 8px，"新建作品"的右边就会比书架的右缘凸出去。 */
+    --wk-gutter: 8px;
+
+    /* ── 动效标尺 ────────────────────────────────────────────────────
+       一条动效只回答三件事：什么在动、往哪动、多快。答不上来的不加。
+       ① 只动 transform / opacity / filter：浏览器只重合成，不重排不重绘。
+          主线程在算字数、存盘、跑 IPC 的时候，动效也不会掉帧。
+          （全书架只有 12 本书带进场动画，见 .wk-book 那段注释。）
+       ② 时长按"这事有多重"分四档，别再四处写 90/120/170/180/260：
+          tap 按下要有回执（最快）、state 悬停与选中、enter 一块内容落下、
+          page 整屏换页。UI 动效 300ms 是上限，这里最长 240ms。
+       ③ 缓动只有一条：起步快、落地稳（--wk-e-out）。
+          桌面软件的动效几乎都是"用户已经做了，界面跟上"，
+          所以不用两头都缓的 ease-in-out（起步会肉），更不用弹跳。
+       ④ 位移一律 ≤6px。桌面软件的"动"是纸被挪了一下，不是从屏幕外飞进来。 */
+    --wk-t-tap: 90ms;
+    --wk-t-state: 140ms;
+    --wk-t-enter: 200ms;
+    --wk-t-page: 240ms;
+    --wk-e-out: var(--ease-out-quint);           /* .16,1,.3,1 */
+    --wk-rise: 6px;                              /* 进场位移的唯一基准 */
+  }
+
+  /* 极浅的一层纸光：只让大面积底色不"死平"，不参与任何布局 */
+  .wk-root::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+      radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 42%),
+      radial-gradient(circle at 82% 88%, color-mix(in srgb, var(--color-text-primary) 4%, transparent), transparent 46%);
+  }
+  .wk-root[data-dark='1']::after { opacity: 0.32; }
+
+  .wk-shell {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    /* 268：导航项 40px 高、字 12.5px 之后，248 里「检查更新」四个字加图标就顶到边了。
+       宽度走 --wk-side-w，标题栏在同一个 x 处换色。 */
+    grid-template-columns: var(--wk-side-w) minmax(0, 1fr);
+  }
+
+  /* 浅色底把同一支主题色压深，用米白字；深色底（默认 / 夜墨）是浅一档，
+     用墨字。只有字色不同，按钮底色仍从各自主题色算出来，不另配颜色。 */
+  html.light .wk-root,
+  html.mojing-paper .wk-root,
+  html.ink-paper .wk-root,
+  html.mist-mountain .wk-root,
+  html.bamboo-grove .wk-root,
+  html.crimson-dusk .wk-root {
+    --wk-action-ink: #fff8ec;
+  }
+
+  /* 两套纸主题的「继续写作」只做一点色差：淡金实心底、墨字、无描边，
+     靠实心块自身的浅色差和阴影立住，不压成深块，也不做成空心。 */
+  html.mojing-paper .wk-hero-cta,
+  html.mojing-paper .wk-btn--primary,
+  html.ink-paper .wk-hero-cta,
+  html.ink-paper .wk-btn--primary {
+    --wk-action: color-mix(in srgb, var(--color-accent) 45%, var(--color-panel));
+    --wk-action-hover: color-mix(in srgb, var(--color-accent) 55%, var(--color-panel));
+    --wk-action-ink: var(--color-text-primary);
+  }
+
+  /* ═══════════════ 左栏杆 ═══════════════ */
+  .wk-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px 12px 12px;
+    background-color: var(--color-sidebar);
+    border-right: 1px solid var(--color-border);
+  }
+
+  /* ── 品牌：两个字写得大一点、用楷体 ──
+     印章去掉了（作者原话「不要最左边那个无了」）。现在只靠字：
+     「无巧」26px 霞鹜文楷（有笔锋、像手写书名），右边「写作」小一号、
+     拉大字距当后缀 —— 一行里两种字重，是一个字标，不是两行字。 */
+  .wk-side-brand {
+    display: flex;
+    align-items: center;
+    padding: 2px 4px 22px;
+  }
+  .wk-side-brand-btn {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 4px 6px 4px 4px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color var(--wk-t-state);
+  }
+  .wk-side-brand-btn:hover { background: var(--color-hover); }
+  .wk-side-brand-cn {
+    flex: none;
+    font-family: 'LXGW WenKai', var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 27px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--wk-ink-1);
+  }
+  .wk-side-brand-sub {
+    flex: none;
+    font-family: 'LXGW WenKai', var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.34em;
+    line-height: 1;
+    color: var(--wk-ink-3);
+    /* 字距会把最后一个字往后顶出一截，补回来才和「无巧」右缘对齐 */
+    margin-right: -0.34em;
+  }
+
+  .wk-side-nav {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+  .wk-side-nav::-webkit-scrollbar { width: 6px; }
+  .wk-side-nav::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-text-muted) 28%, transparent);
+  }
+
+  /* 选中块：不是"这一项变了色"，是"这个块移到了这一项"。
+     一个绝对定位的方块 + translate3d，位置由 JS 量（导航里有分组标题、
+     计数角标，用 nth-child 推位置迟早会错）。位移全程在合成层上，
+     切页时主线程再忙也不会卡这一下。 */
+  .wk-side-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background: var(--wk-action-tint);
+    pointer-events: none;
+    transform: translate3d(var(--wk-pill-x, 0px), var(--wk-pill-y, 0px), 0);
+    /* ease-out 而不是 ease-in-out：点完的那一下要立刻动起来（回执），
+       再稳稳落到目标项上。两头都缓的曲线前 20ms 几乎没动，像点了没反应。 */
+    transition: transform var(--wk-t-state) var(--wk-e-out);
+    will-change: transform;
+  }
+
+  /* 一项 40px 高、字 14px、图标 16px —— 原来 32px/13px 在这个宽度里像一排脚注 */
+  .wk-side-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: var(--wk-fs-body);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--wk-t-state), color var(--wk-t-state);
+  }
+  .wk-side-item:hover { background: var(--wk-action-soft); color: var(--color-text); }
+  /* 当前页的底色交给 .wk-side-pill（那块会滑），这里只管字：不描边、不加粗到刺眼 */
+  .wk-side-item.is-on {
+    color: var(--wk-ink-1);
+    font-weight: 500;
+  }
+  /* 检查更新在跑：图标转一圈（900ms 一圈，看得见在动、又不催人）。
+     这是全套动效里唯一一个"无限循环"的东西 —— 它必须动，不然点了没反应。 */
+  .wk-side-item.is-busy .wk-side-icon { animation: wk-spin 900ms linear infinite; }
+  @keyframes wk-spin { to { transform: rotate(360deg); } }
+  .wk-side-icon { flex: none; opacity: 0.75; }
+  .wk-side-item.is-on .wk-side-icon,
+  .wk-side-item:hover .wk-side-icon { opacity: 1; }
+  .wk-side-item.is-on .wk-side-icon { color: var(--wk-action); }
+  .wk-side-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-side-count {
+    flex: none;
+    font-size: var(--wk-fs-caption);
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-side-sep {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 10px 8px;
+    font-size: var(--wk-fs-micro);
+    letter-spacing: 0.16em;
+    color: var(--wk-ink-3);
+  }
+  .wk-side-sep::after {
+    content: '';
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--color-border);
+  }
+
+  /* 左下角只有「设置」。检查更新挪进上面的「系统」组了 ——
+     它和回收站是同一类事（软件的事），放一起比藏在页脚好找。 */
+  .wk-side-foot {
+    flex: none;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+  }
+  .wk-side-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text-secondary);
+    font-size: var(--wk-fs-body);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--wk-t-state), color var(--wk-t-state);
+  }
+  .wk-side-action:hover { background: var(--color-hover); color: var(--color-text); }
+
+  /* ═══════════════ 主区 ═══════════════ */
+  .wk-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    /* 背景：一张纸不该是纯色块。右上角一团极淡的墨晕（accent 8%），
+       左上角再压一点纸的暖调；两团都跟着主题变色，暗色下自然变深。
+       不用图片资源——一张 270KB 的 jpg 只为当背景，不值。
+       具体形状在 --wk-main-glow 里，主页标题栏共用同一份。 */
+    background-image: var(--wk-main-glow);
+    background-repeat: no-repeat;
+  }
+
+  .wk-top {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    /* 竖向前 24 / 后 16：和下面的 4px 栅格（stats 12、hero 16、shelf 24）连成一条 */
+    padding: 24px var(--wk-pad-x) 16px;
+    /* 右边补上滚动条那 8px，和书架右缘对齐（见 .wk-root 里的 --wk-gutter） */
+    padding-right: calc(var(--wk-pad-x) + var(--wk-gutter));
+  }
+  .wk-top-left { min-width: 0; }
+  .wk-greeting {
+    margin: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: var(--wk-fs-display);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    color: var(--wk-ink-1);
+  }
+  .wk-top-meta {
+    margin: 6px 0 0;
+    font-size: var(--wk-fs-caption);
+    letter-spacing: 0.04em;
+    color: var(--wk-ink-3);
+  }
+
+  .wk-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 搜索：静的时候像一条细线，聚焦才长出完整的框（不抢「新建」的位置） */
+  .wk-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 236px;
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+    transition: border-color var(--wk-t-state), background-color var(--wk-t-state), box-shadow var(--wk-t-state);
+  }
+  .wk-search:hover { background: color-mix(in srgb, var(--wk-action) 8%, var(--color-panel)); }
+  .wk-search:focus-within {
+    background: var(--color-editor-bg);
+    border-color: color-mix(in srgb, var(--wk-action) 46%, var(--color-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wk-action) 10%, transparent);
+  }
+  .wk-search-icon { flex: none; color: var(--wk-ink-3); }
+  /* 输入区单独一层：里面叠一根自绘光标（原生光标 1px，改不粗） */
+  .wk-search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+  }
+  .wk-search-input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--color-text);
+    font-size: var(--wk-fs-body);
+    /* 原生光标透明，位置交给 .wk-search-caret；输入法合成时由
+       .is-composing 把原生光标换回来（候选框要跟着系统光标走） */
+    caret-color: transparent;
+  }
+  .wk-search-field.is-composing .wk-search-input { caret-color: var(--wk-action); }
+  .wk-search-caret {
+    position: absolute;
+    top: 50%;
+    width: 2px;
+    height: 1.35em;
+    border-radius: 1px;
+    background: var(--wk-action);
+    transform: translateY(-50%);
+    pointer-events: none;
+    animation: wk-caret-blink 1.06s steps(1, end) infinite;
+  }
+  @keyframes wk-caret-blink {
+    0%, 55% { opacity: 1; }
+    56%, 100% { opacity: 0; }
+  }
+  .wk-search-input::placeholder { color: var(--wk-ink-3); }
+  .wk-search-kbd {
+    flex: none;
+    padding: 1px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--wk-fs-micro);
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-search:focus-within .wk-search-kbd { opacity: 0; }
+
+  /* 按钮 */
+  .wk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text);
+    font-size: var(--wk-fs-body);
+    cursor: pointer;
+    transition: background-color var(--wk-t-state), border-color var(--wk-t-state), transform var(--wk-t-tap);
+  }
+  .wk-btn:hover { background: var(--wk-action-soft); }
+  .wk-btn:active { transform: scale(0.985); }
+  .wk-btn:disabled { opacity: 0.5; cursor: default; }
+  .wk-btn--primary {
+    border-color: transparent;
+    background: var(--wk-action);
+    color: var(--wk-action-ink);
+    font-weight: 500;
+    /* 实心块要有一点厚度：上缘一道极淡高光 + 贴地 1px 影，别像一张色纸 */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  .wk-btn--primary:hover { background: var(--wk-action-hover); }
+  /* 顶部「新建作品」：不跟「继续创作」抢同一个实心块。
+     彩色描边 + 一点淡底，仍是一眼能看到的动作，但页面的主操作留在继续创作上；
+     空书库时没有继续创作，那里仍用实心 --primary。 */
+  .wk-btn--action {
+    border-color: color-mix(in srgb, var(--wk-action) 52%, var(--color-border));
+    background: color-mix(in srgb, var(--wk-action) 7%, transparent);
+    color: var(--wk-action);
+    font-weight: 500;
+  }
+  .wk-btn--action:hover {
+    background: var(--wk-action-tint);
+    border-color: var(--wk-action);
+  }
+  .wk-btn--danger {
+    border-color: color-mix(in srgb, var(--color-error) 40%, var(--color-border));
+    color: var(--color-error);
+  }
+  .wk-btn--danger:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+  .wk-btn--ghost-danger { color: var(--color-error); border-color: transparent; }
+  .wk-btn--ghost-danger:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+  .wk-btn--lg { height: 36px; padding: 0 20px; font-size: 13px; }
+
+  .wk-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--wk-action);
+    font-size: var(--wk-fs-caption);
+    cursor: pointer;
+    transition: color var(--wk-t-state), opacity var(--wk-t-state);
+  }
+  .wk-link:hover { color: var(--wk-action-hover); }
+
+  /* 滚动区 */
+  .wk-home {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 var(--wk-pad-x) 32px;
+    scrollbar-gutter: stable;
+  }
+  .wk-home::-webkit-scrollbar { width: 8px; }
+  .wk-home::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-text-muted) 26%, transparent);
+  }
+
+  /* 换屏：新内容从下往上 6px 落定，240ms。
+     只做进场、不做退场 —— 退场要两个页面同时挂在 DOM 里交叉淡出，
+     代价是双份绘制（书架上可能有 200 本书），换来的只是"旧的那页淡出去"。
+     换页时 .wk-home 整个重挂（key=nav），滚动位置也一起回到顶部，
+     所以这一下同时承担了"内容换了"和"从头看"两件事。 */
+  .wk-page { animation: wk-page-in var(--wk-t-page) var(--wk-e-out) both; }
+  @keyframes wk-page-in {
+    from { opacity: 0; transform: translateY(var(--wk-rise)); }
+  }
+
+  /* ═══════════════ 继续创作 ═══════════════ */
+  /* 一页里最重的一张卡，得先"是张卡"。
+     原来底色取的是 --color-editor-bg 72%（深色下就等于页面底色），
+     一整块只剩一根 1px 边框在说"这里有个东西"，和背景糊在一起。
+     深色模式分层的做法是**提亮**而不是投影（Material 的 elevation overlay 就是这个思路）。
+     只提一档就够（60%）：再亮上去（原来 76%）纸封面就和卡片同色了 ——
+     这张卡里要放一张平涂的纸书，卡面必须比那张纸暗一档，书才"坐"得住。
+     深色下卡面 ≈ #282829，纸封面从 #2c2c2e 起，差 4 个色阶，加上贴地影就有边了。 */
+  .wk-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 16px;
+    padding: 20px 22px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-panel) 60%, transparent);
+    cursor: pointer;
+    transition:
+      transform var(--wk-t-state) var(--wk-e-out),
+      box-shadow var(--wk-t-state) var(--wk-e-out),
+      border-color var(--wk-t-state) linear;
+  }
+  .wk-hero:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-accent) 26%, var(--color-border));
+    /* 投影必须是黑的：取文字色的话，深色主题里那是个浅灰值，一悬停就变光晕 */
+    box-shadow: 0 10px 26px -18px rgba(0, 0, 0, 0.55);
+  }
+  .wk-hero--empty { cursor: default; }
+  .wk-hero--empty:hover { transform: none; box-shadow: none; border-color: var(--color-border); }
+  .wk-hero-body { flex: 1 1 auto; min-width: 0; }
+  /* 「继续创作」原来是 10px 的强调色：默认深色主题里 accent 是墨灰 #6f6a62，
+     压在 #232324 上只有 2.93:1，比禁用态还难认。改成说明一级的墨色（7.4:1），
+     靠 letter-spacing 和大写字距保留"小标题"的样子，不再靠颜色。 */
+  .wk-hero-kicker {
+    margin: 0;
+    font-size: var(--wk-fs-caption);
+    letter-spacing: 0.12em;
+    color: var(--wk-ink-2);
+  }
+  .wk-hero-title {
+    margin: 6px 0 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: var(--wk-fs-hero);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    color: var(--wk-ink-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-hero-meta {
+    margin: 6px 0 0;
+    font-size: var(--wk-fs-caption);
+    line-height: 1.6;
+    color: var(--wk-ink-3);
+  }
+  /* 整张卡最重要的动作，得看起来像按钮。
+     原来是一条文字「继续写作 →」，和上面那行灰色说明同一档字重，hover 才变个色——
+     一个页面的主操作不该靠"移上去才知道能点"来被发现。 */
+  .wk-hero-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--radius-md);
+    /* 和顶部「新建作品」同一个行动色：一页只留一个"最该点"的颜色，
+       两处主按钮就不会一个深一个浅。 */
+    background: var(--wk-action);
+    color: var(--wk-action-ink);
+    font-family: inherit;
+    font-size: var(--wk-fs-body);
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.18);
+    transition: background-color var(--wk-t-state), transform var(--wk-t-tap);
+  }
+  .wk-hero-cta:active { transform: scale(0.985); }
+  .wk-hero:hover .wk-hero-cta {
+    background: var(--wk-action-hover);
+  }
+  /* 卡内"铺满整张"的点击层：把按钮的命中区撑到整卡（Bootstrap 的 stretched-link），
+     这样卡里只有一个可聚焦元素，键盘 Tab 只停一次，也不会出现"点卡片和点按钮各触发一遍"。
+     空态那张卡里的按钮是独立动作，不吃这条。 */
+  .wk-hero-cta:not(.wk-hero-cta--btn)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .wk-hero-cta svg { transition: transform var(--wk-t-state) var(--wk-e-out); }
+  .wk-hero:hover .wk-hero-cta svg { transform: translateX(3px); }
+  .wk-hero-cta--btn:hover svg { transform: none; }
+
+  /* ═══════════════ 封面（有厚度的纸书）═══════════════
+     上一版为了不像"后台卡片"，把书做成了纯平色块 —— 结果太平，一排六个灰方块。
+     这一版把"是一本书"的线索找回来，只留三条，不叠第二圈框、不做朱印、不压照片：
+       ① 书脊：左缘 6px 的暗面 + 1px 亮铰线 —— 封面在订口处折了一下，这是书和平板的区别
+       ② 受光：自上而下 6% → 0 的一层白光，只铺到 30% 高，不做大片高光
+       ③ 影子：贴地 1px + 一段扩散柔影；hover 时整本抬 3px、影子跟着走远
+     书名仍是竖排衬线贴右缘 —— 平涂时它是唯一的墨，现在也还是。 */
+  .wk-cover {
+    --wk-paper: color-mix(in srgb, var(--color-panel) 92%, var(--color-accent) 8%);
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: var(--wk-paper);
+    background-image:
+      /* 书脊：暗面 → 铰线（亮）→ 过渡回封面 */
+      linear-gradient(90deg,
+        rgba(0, 0, 0, 0.30) 0,
+        rgba(0, 0, 0, 0.17) 4px,
+        rgba(255, 255, 255, 0.11) 4px,
+        rgba(255, 255, 255, 0) 5.5px,
+        rgba(0, 0, 0, 0) 13px),
+      /* 顶部受光 */
+      linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 30%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 1px 1.5px rgba(0, 0, 0, 0.45),
+      0 10px 18px -12px rgba(0, 0, 0, 0.55);
+    /* 抽书的动作要跟手：140ms、ease-out。原来 170ms + ease-standard，
+       鼠标扫过一排书时抬手比书慢半拍，像在拖影。 */
+    transition:
+      transform var(--wk-t-state) var(--wk-e-out),
+      box-shadow var(--wk-t-state) var(--wk-e-out),
+      filter var(--wk-t-state) var(--wk-e-out);
+  }
+  /* 六档纸：同一张纸的六个色相/明度（只换底色，书脊和受光那两层对所有档一样）。
+     取值都在 --color-panel（#2c2c2e）之上浮动，最暗一档也不低于面板色 ——
+     再往下就掉进页面底色 #232324 里，那本书会变成"一个洞"。
+     深色主题实测六档：#2f2e30 / #343436 / #2c2c2e / #313132 / #393838 / #3c3c3e，
+     相邻差 3–8 个色阶。暖冷交替是为了让相邻两本不像"同一块灰的深浅版"，而像两种纸。 */
+  .wk-cover--t0 { --wk-paper: color-mix(in srgb, var(--color-panel) 96%, var(--color-accent) 4%); }
+  .wk-cover--t1 { --wk-paper: color-mix(in srgb, var(--color-panel) 96%, var(--color-text-primary) 4%); }
+  .wk-cover--t2 { --wk-paper: var(--color-panel); }
+  .wk-cover--t3 { --wk-paper: color-mix(in srgb, var(--color-panel) 92%, var(--color-accent) 8%); }
+  .wk-cover--t4 { --wk-paper: color-mix(in srgb, var(--color-panel) 80%, var(--color-accent) 20%); }
+  .wk-cover--t5 { --wk-paper: color-mix(in srgb, var(--color-panel) 92%, var(--color-text-primary) 8%); }
+
+  /* 书名：竖排、衬线、贴右缘——中文书封最像"书"的一种排法。
+     只读到三列为止（卡片上不塞整段名字），超过就裁。 */
+  .wk-cover-title {
+    position: absolute;
+    writing-mode: vertical-rl;
+    top: 9%;
+    right: 8%;
+    bottom: 10%;
+    max-height: 81%;
+    max-width: 62%;
+    overflow: hidden;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: color-mix(in srgb, var(--color-text-primary) 88%, transparent);
+    z-index: 2;
+  }
+  /* ── 自己设的封面图：照片本身就是封面 ──
+     不叠渐变、不压字、不描白框。竖排书名也不画在图上（卡片下面那行、主位旁边都有）。
+     照片不像纸那样自带边缘，所以给它一圈很薄的暗边（书壳的厚度），
+     其余和纸封面同一套影子 —— 摆在书架上才像同一种东西。 */
+  .wk-cover--img {
+    background: var(--color-bg);
+  }
+  .wk-cover-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    z-index: 0;
+  }
+  .wk-cover--img .wk-cover-title { display: none; }
+  .wk-cover--img {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.35),
+      0 1px 1.5px rgba(0, 0, 0, 0.5),
+      0 10px 18px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 进度：已写章数 / 卷纲规划章数 */
+  .wk-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 9px 0 2px;
+    max-width: 340px;
+  }
+  .wk-progress-track {
+    flex: 1 1 auto;
+    max-width: 200px;
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  }
+  .wk-progress-track > i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-accent) 80%, var(--color-panel));
+  }
+  .wk-progress > em {
+    flex: none;
+    font-style: normal;
+    font-size: var(--wk-fs-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--wk-ink-3);
+  }
+  .wk-progress--sm { margin: 6px 0 0; gap: 6px; }
+  .wk-progress--sm .wk-progress-track { max-width: none; height: 2px; }
+
+  /* 主位那张：必须比书架上的书大。
+     原来 104px，书架上最小 132、宽屏能到 150 —— "继续创作"的封面比列表里的还小，
+     主次是反的。放到 144，和书架一排（132–150）同档偏大，照片也才看得清。 */
+  .wk-cover--lg {
+    flex: none;
+    width: 144px;
+    aspect-ratio: 2 / 3;
+  }
+  .wk-cover--lg .wk-cover-title { font-size: 17px; max-width: 66%; top: 9%; bottom: 9%; }
+  /* 主位那张书跟着卡片一起"被拿起来"：整卡已经抬了 2px，书再补 2px 就有前后层次 */
+  .wk-hero:hover .wk-cover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 2px 3px rgba(0, 0, 0, 0.45),
+      0 20px 30px -16px rgba(0, 0, 0, 0.6);
+  }
+  .wk-hero:hover .wk-cover--img {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      0 2px 3px rgba(0, 0, 0, 0.5),
+      0 20px 30px -16px rgba(0, 0, 0, 0.65);
+  }
+
+  /* ═══════════════ 我的作品 ═══════════════ */
+  .wk-shelf { margin-top: 24px; }
+  .wk-shelf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .wk-shelf-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: var(--wk-fs-title);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--wk-ink-1);
+  }
+  .wk-shelf-count {
+    font-family: var(--font-sans, inherit);
+    font-size: var(--wk-fs-caption);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--wk-ink-3);
+  }
+  .wk-shelf-tools { display: flex; align-items: center; gap: 10px; }
+
+  .wk-sort { display: flex; align-items: center; gap: 2px; }
+  .wk-sort-btn {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--wk-ink-3);
+    font-size: var(--wk-fs-caption);
+    cursor: pointer;
+    transition: color var(--wk-t-state), background-color var(--wk-t-state);
+  }
+  .wk-sort-btn:hover { color: var(--color-text); background: var(--wk-action-soft); }
+  .wk-sort-btn.is-on { color: var(--wk-action); background: var(--wk-action-tint); }
+
+  /* 书卡尺寸：原来 188px 起、一排三四本，封面 2:3 一撑就是一整屏高。
+     作者原话「我的作品下面的书那么大一本能不能小一点」——
+     缩到 132px 起，一行能多放两本，书还是书，只是不再喧宾夺主。 */
+  .wk-covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    /* 不描线之后，书和书之间就靠这点空隙分开：列 24 / 行 26（原 16/20 偏挤） */
+    gap: 26px 24px;
+  }
+
+  .wk-book { position: relative; min-width: 0; }
+
+  .wk-book-hit {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+  }
+  /* 悬浮：整本抬 3px + 影子拉远 + 极轻提亮。
+     这是"从书架上抽出来"的动作，和卡片的 hover（只变色）不是一套语言；
+     抬升量压得很小，扫过一整排书时不会晃眼。 */
+  .wk-book:hover .wk-cover {
+    transform: translateY(-3px);
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 2px 3px rgba(0, 0, 0, 0.45),
+      0 18px 26px -16px rgba(0, 0, 0, 0.65);
+  }
+  .wk-book:hover .wk-cover--img {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      0 2px 3px rgba(0, 0, 0, 0.5),
+      0 18px 26px -16px rgba(0, 0, 0, 0.7);
+  }
+  .wk-book-hit:focus-visible .wk-cover {
+    outline: 2px solid var(--wk-action);
+    outline-offset: 2px;
+  }
+
+  .wk-book-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    min-width: 0;
+  }
+  .wk-book-title {
+    min-width: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: var(--wk-fs-body);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--wk-ink-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-badge {
+    flex: none;
+    padding: 0 5px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    color: var(--wk-ink-3);
+    font-size: var(--wk-fs-micro);
+    letter-spacing: 0.04em;
+  }
+  /* 书卡底下只留这一行：「3.2 万字 · 今天」/「新建的空白书」 */
+  .wk-book-foot {
+    margin-top: 3px;
+    font-size: var(--wk-fs-caption);
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+
+
+  /* 批量选择：勾在左上角，卡片压一圈强调色 */
+  .wk-book.is-picked .wk-cover { box-shadow: 0 0 0 2px var(--color-accent); }
+  .wk-pick {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+    background: color-mix(in srgb, var(--color-editor-bg) 78%, transparent);
+    color: var(--color-bg);
+    pointer-events: none;
+  }
+  .wk-book.is-picked .wk-pick { background: var(--color-accent); border-color: transparent; }
+  /* 正开着的那本不给选（删不掉，见 LandingPage 里 isCurrent 的说明） */
+  .wk-pick.is-off {
+    opacity: 0.35;
+    background: transparent;
+    border-style: dashed;
+  }
+  /* 正在写：角标用强调色的淡底，和灰色「草稿」区分开 */
+  .wk-badge--live {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: var(--color-accent);
+  }
+
+  /* 空书架：一整页里"接下来做什么"就是这一块，所以它占满剩余高度、内容垂直居中。
+     2026-12-02 作者反馈「内容文字也不是垂直居中而且也很小」：
+     ① 之前只给 min-height:52vh，可视区比它高，块就贴在顶上，下面剩一大片空；
+     ② 主句用的是 12.5px 正文号，跟旁边的说明文字一个大小，撑不起"空状态"。
+     现在交给下面那两条 :has 规则把剩余高度真的吃掉，字号按"一句话"给。 */
+  .wk-home:has(.wk-shelf-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-home:has(.wk-shelf-empty) .wk-shelf {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-shelf-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    /* 窗口很矮时也要能读完，不能被压扁 —— 压到 300 以下就让它滚 */
+    min-height: 300px;
+    padding: 48px 24px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-lg);
+    color: var(--wk-ink-2);
+    text-align: center;
+  }
+  .wk-shelf-empty p { margin: 0; }
+  /* 主句 = 这一页唯一的"话"，衬线大字 */
+  .wk-shelf-empty-main {
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 19px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--wk-ink-1);
+  }
+  /* 主句和副题之间一道短横：不用图标，一条线就够了 */
+  .wk-shelf-empty-rule {
+    width: 36px;
+    height: 1px;
+    margin: 16px 0 14px;
+    background: color-mix(in srgb, var(--wk-ink-3) 40%, transparent);
+  }
+  .wk-shelf-empty-line {
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 12.5px;
+    letter-spacing: 0.24em;
+    /* letter-spacing 会在最后一个字后面也留一份，视觉上就偏右 */
+    text-indent: 0.12em;
+    color: var(--wk-ink-3);
+  }
+  .wk-shelf-empty .wk-btn { margin-top: 22px; }
+
+  /* 批量条：贴在主区底部，不挡卡片 */
+  .wk-batchbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 44px;
+    padding: 0 var(--wk-pad-x);
+    padding-right: calc(var(--wk-pad-x) + var(--wk-gutter));
+    border-top: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-editor-bg) 92%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .wk-batchbar-count {
+    flex: 1 1 auto;
+    font-size: var(--wk-fs-caption);
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ═══════════════ 写作统计（主页 · 全书库） ═══════════════
+     排版照「一页纸的报告」来：打卡卡、三个数、每本一条字数条。
+     没有框图、没有卡片边框 —— 主页上不放仪表盘，放的是同一套字和留白。
+
+     2026-12-02：顶上加了打卡卡（和工作台同一组件），「连续写作」从下面那排数字里删掉
+     （卡里已经有），「近七天动笔」整块删掉（打卡卡的月历就是这件事）。 */
+  .wk-sv { padding-top: 8px; max-width: 760px; }
+  /* 主页这一页是"一页纸"，打卡那块不再套一层卡面：
+     去掉底、去掉描边，只留衬线大字和月历，和下面的数字同处一张纸。
+     （工作台左栏里那块仍然带卡面——那里要和目录/资料的长列表分开。）
+     宽度封在 340：月历是 7 等分，再宽日期格就成了一条条，不像日历。 */
+  .wk-sv .wq-ck {
+    max-width: 340px;
+    margin-bottom: 26px;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .wk-sv-nums {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .wk-sv-num { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .wk-sv-num b {
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--wk-ink-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-sv-num b em {
+    margin-left: 3px;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--wk-ink-2);
+  }
+  .wk-sv-num i {
+    font-style: normal;
+    font-size: var(--wk-fs-caption);
+    letter-spacing: 0.02em;
+    color: var(--wk-ink-3);
+  }
+
+  .wk-sv-block { padding: 24px 0 0; }
+  .wk-sv-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .wk-sv-title {
+    margin: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--wk-ink-1);
+  }
+  .wk-sv-sub { font-size: var(--wk-fs-caption); color: var(--wk-ink-3); }
+
+  /* 每本一条：书名定宽、条子吃满、数字右对齐 —— 三列对齐才扫得动。
+     整行是按钮（点一行直接进那本书），所以按钮的默认外观要全部清掉。 */
+  .wk-sv-books { display: flex; flex-direction: column; gap: 2px; }
+  .wk-sv-book {
+    display: grid;
+    grid-template-columns: minmax(0, 148px) minmax(0, 1fr) auto minmax(32px, auto);
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-size: var(--wk-fs-caption);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--wk-t-state);
+  }
+  .wk-sv-book:hover { background: var(--color-hover); }
+  .wk-sv-book-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--wk-ink-2);
+  }
+  .wk-sv-book-track {
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
+    overflow: hidden;
+  }
+  .wk-sv-book-track i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-accent) 44%, transparent);
+    transform-origin: left center;
+  }
+  /* 条子从左边"长"出来：scaleX 只走合成层，条宽本身不动，不触发重排。
+     只给前 14 本排（--i 由 HomeStats 传、class 也由它加），
+     后面的一起出现 —— 数据页不是动画片。 */
+  .wk-sv-book--in .wk-sv-book-track i {
+    animation: wk-bar-grow 420ms var(--wk-e-out) both;
+    animation-delay: calc(var(--i, 0) * 24ms);
+  }
+  @keyframes wk-bar-grow { from { transform: scaleX(0); } }
+  .wk-sv-book-num {
+    color: var(--wk-ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .wk-sv-book-today {
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* 写作统计：一本书都没有时，这一块和空书架是同一种处境，所以按同一套处理 ——
+     占满剩余高度、内容在正中。原来固定 min-height:42vh，又压在 .wk-sv 的 760 宽里，
+     结果就是"贴在左上角，右侧和下方各一大片空"。 */
+  .wk-home:has(.wk-sv-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-home:has(.wk-sv-empty) .wk-sv {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-sv-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* 矮窗口下也要读得完；压到 280 以下就让它滚 */
+    min-height: 280px;
+    padding: 40px 24px;
+    color: var(--wk-ink-3);
+    text-align: center;
+  }
+  .wk-sv-empty svg {
+    color: color-mix(in srgb, var(--wk-ink-3) 70%, transparent);
+  }
+  /* 一句话按"话"给字号（原来和说明字一样大） */
+  .wk-sv-empty p {
+    margin: 14px 0 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 20px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--wk-ink-1);
+  }
+  .wk-sv-empty span {
+    margin-top: 9px;
+    font-size: 12.5px;
+    letter-spacing: 0.2em;
+    /* 字距会在最后一个字后面也留一份，居中会偏右，这条抵掉 */
+    text-indent: 0.1em;
+  }
+
+  /* ═══════════════ 回收站 ═══════════════ */
+  .wk-trash { padding-top: 16px; }
+  .wk-trash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: var(--wk-fs-caption);
+    color: var(--wk-ink-3);
+  }
+  .wk-trash-list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .wk-trash-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .wk-trash-row:last-child { border-bottom: 0; }
+  .wk-trash-row:hover { background: color-mix(in srgb, var(--color-hover) 60%, transparent); }
+  .wk-trash-row .wk-cover {
+    flex: none;
+    width: 34px;
+    /* 书架上的书全是 2:3，回收站原来写成 3:4 —— 同一本书在列表里"变胖"了 */
+    aspect-ratio: 2 / 3;
+    border-radius: 3px;
+  }
+  /* 回收站的小封面只有 34px 宽，塞不下竖排书名：改回横排、贴底 */
+  .wk-trash-row .wk-cover-title {
+    writing-mode: horizontal-tb;
+    left: 14%;
+    right: 8%;
+    top: auto;
+    bottom: 12%;
+    max-width: none;
+    font-size: 8px;
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+  .wk-trash-body { flex: 1 1 auto; min-width: 0; }
+  .wk-trash-name {
+    margin: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: var(--wk-fs-body);
+    color: var(--wk-ink-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-trash-meta {
+    margin: 3px 0 0;
+    font-size: var(--wk-fs-caption);
+    color: var(--wk-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-trash-actions { flex: none; display: flex; align-items: center; gap: 6px; }
+  /* 回收站为空：空状态在整块主区里**垂直居中**。
+     以前是固定 padding-top:70px，窗口一高就吊在上半屏（作者原话「那能不能垂直居中啊」）。
+     做法只在这一态生效：`.wk-home` 临时变纵向 flex（它本来就是 flex:1 的定高容器），
+     回收站那一段撑满剩余高度，空状态在里面居中——不影响「我的作品」那一屏的排版。 */
+  .wk-home:has(.wk-trash-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-home:has(.wk-trash-empty) .wk-trash {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .wk-trash-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 16px;
+    color: var(--wk-ink-3);
+  }
+  .wk-trash-empty p { margin: 0; font-size: var(--wk-fs-body); color: var(--wk-ink-2); }
+  .wk-trash-empty span { font-size: var(--wk-fs-caption); }
+
+  /* ═══════════════ 菜单 / 弹层 ═══════════════ */
+  .wk-menu {
+    position: fixed;
+    z-index: 60;
+    min-width: 150px;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-editor-bg);
+    box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--color-text-primary) 45%, transparent);
+    /* 从触发它的那个角长出来：位置在 ⋯ 按钮下方右对齐，所以 origin 在右上。
+       同样的 4px 位移，origin 对了就是"这个菜单属于这个按钮"，
+       不对就是从天上掉下来一张纸。 */
+    transform-origin: top right;
+    animation: wk-pop 140ms var(--wk-e-out);
+  }
+  .wk-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: var(--wk-fs-body);
+    text-align: left;
+    cursor: pointer;
+  }
+  .wk-menu-item:hover { background: var(--color-hover); }
+  .wk-menu-item svg { color: var(--wk-ink-3); }
+  .wk-menu-item--danger { color: var(--color-error); }
+  .wk-menu-item--danger svg { color: var(--color-error); }
+  .wk-menu-item--danger:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+
+  .wk-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, #000 34%, transparent);
+    animation: wk-fade 150ms var(--wk-e-out);
+  }
+  .wk-dialog {
+    width: min(420px, 88vw);
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-editor-bg);
+    box-shadow: 0 24px 60px -24px color-mix(in srgb, #000 55%, transparent);
+    /* 弹层比别的慢一档（200ms）：它是"屏幕外飞进来的纸"，不是原地状态变化，
+       240ms 的 page 档压在确认框上会显得拖。 */
+    animation: wk-pop var(--wk-t-enter) var(--wk-e-out);
+  }
+  .wk-dialog-title {
+    margin: 0;
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 15px;
+    color: var(--color-text-primary);
+  }
+  .wk-dialog-note {
+    margin: 8px 0 0;
+    font-size: var(--wk-fs-body);
+    line-height: 1.7;
+    color: var(--wk-ink-3);
+  }
+  .wk-dialog-input {
+    width: 100%;
+    height: 32px;
+    margin-top: 12px;
+    padding: 0 9px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--wk-ink-1);
+    font-family: inherit;
+    font-size: var(--wk-fs-body);
+    outline: none;
+  }
+  .wk-dialog-input:focus {
+    border-color: color-mix(in srgb, var(--color-accent) 56%, var(--color-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  }
+  .wk-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  @keyframes wk-pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes wk-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* 错误条 */
+  .wk-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(560px, 86vw);
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-editor-bg);
+    box-shadow: 0 12px 30px -18px color-mix(in srgb, #000 60%, transparent);
+    font-size: var(--wk-fs-body);
+    color: var(--color-text);
+  }
+  .wk-toast--error { border-color: color-mix(in srgb, var(--color-error) 42%, var(--color-border)); }
+  /* 一条消息从下往上浮 8px 淡入。keyframes 里必须带上 translateX(-50%)，
+     否则起点会从"水平居中"跳成"从左边缘算"——.wk-toast 的居中就是靠这个位移。 */
+  .wk-toast { animation: wk-toast-in var(--wk-t-enter) var(--wk-e-out) both; }
+  @keyframes wk-toast-in {
+    from { opacity: 0; transform: translate(-50%, 8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .wk-toast-close {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--wk-ink-3);
+    cursor: pointer;
+  }
+  .wk-toast-close:hover { background: var(--color-hover); color: var(--color-text); }
+
+  /* ═══════════════ 空书库 ═══════════════
+     空书库不再是一整屏的「新建第一本」：主页骨架照旧，这里只补书架区里那几行字
+     （见 LandingPage 的 wk-shelf-empty）。下面只剩错误行这一条还在用。 */
+  /* 读书库失败：一行红字，挂在问候语下面 */
+  .wk-error {
+    margin: 6px 0 0;
+    font-size: var(--wk-fs-caption);
+    color: var(--color-error);
+  }
+
+  /* 骨架 */
+  .wk-skeleton {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg,
+      color-mix(in srgb, var(--color-text-primary) 6%, transparent),
+      color-mix(in srgb, var(--color-text-primary) 11%, transparent),
+      color-mix(in srgb, var(--color-text-primary) 6%, transparent));
+    background-size: 200% 100%;
+    animation: wk-shimmer 1.4s linear infinite;
+  }
+  .wk-skeleton--head { width: 88px; height: 12px; }
+  /* 骨架必须和真封面的比例一致（2:3）：原来写的是 3:2，
+     加载完那一刻整排书会突然变高一截，页面跟着弹一下。 */
+  .wk-skeleton--cover { width: 100%; aspect-ratio: 2 / 3; border-radius: 3px; box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.35); }
+  .wk-skeleton--title { width: 72%; height: 12px; margin-top: 9px; }
+  .wk-skeleton--meta { width: 46%; height: 10px; margin-top: 5px; }
+  .wk-skeleton--lg-cover { width: 144px; aspect-ratio: 2 / 3; border-radius: 3px; box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.35); }
+  .wk-skeleton--kicker { width: 52px; height: 10px; }
+  .wk-skeleton--hero-title { width: min(360px, 58%); height: 26px; margin-top: 8px; }
+  .wk-skeleton--hero-meta { width: 200px; height: 12px; margin-top: 8px; }
+  .wk-skeleton--hero-cta { width: 92px; height: 30px; margin-top: 14px; border-radius: var(--radius-md); }
+  @keyframes wk-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  /* 进场：一块内容从下往上落 6px。
+     错开（stagger）只给"一组东西一起出现"用，间隔 22ms、最多排到第 12 个
+     （12×22 = 264ms，加上 200ms 时长，最后一件 460ms 内到位）。
+     再往后就别排了：视口外的书也在进场，等于让几十个图层一起上合成器，
+     而人根本看不到 —— 少排一个是一个。 */
+  .wk-anim { animation: wk-rise var(--wk-t-enter) var(--wk-e-out) both; animation-delay: var(--d, 0ms); }
+  @keyframes wk-rise {
+    from { opacity: 0; transform: translateY(var(--wk-rise)); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* 键盘焦点：一套样式管到底。
+     原来只有书卡、搜索框、对话框输入有焦点样式，按钮 / 菜单项 / 侧栏全都没有——
+     用 Tab 走一遍，屏幕上根本看不出光标停在哪。 */
+  .wk-btn:focus-visible,
+  .wk-link:focus-visible,
+  .wk-menu-item:focus-visible,
+  .wk-side-item:focus-visible,
+  .wk-side-action:focus-visible,
+  .wk-sv-book:focus-visible,
+  .wk-sort-btn:focus-visible,
+  .wk-hero-cta:focus-visible,
+  .wk-toast-close:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* 应用内「界面动效」关闭时，不在这一层做「缩短版」——统一由
+     index.css 的 html[data-motion="off"] 全局规则直接压到终态。
+     以前这里保留 120–160ms 的淡入和 3px 位移，实测和开着几乎没区别。 */
+
+  /* 窄窗：左右留白收一档。几何只改这一个变量，
+     表头 / 滚动区 / 批量条三处跟着一起收（原来三处各写一遍，改一处漏两处）。 */
+  @media (max-width: 1180px) {
+    .wk-root { --wk-pad-x: 28px; }
+    .wk-search { width: 180px; }
+    .wk-sv-book { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) auto minmax(28px, auto); gap: 10px; }
+  }
+  @media (max-width: 900px) {
+    /* 侧栏收窄时只改这一个数，标题栏的分界跟着走 */
+    :root { --wk-side-w: 220px; }
+    .wk-covers { grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 18px 14px; }
+    /* 四个数挤成两行两列，不然"连续写作 + 单位"会被压成两行 */
+    .wk-sv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  }
+}
+
+

@@ -1,0 +1,200 @@
+/* ============================================================================
+ * stats.css — 写作统计里"打卡 / 数字"这一族的样式
+ *
+ * 只有一件东西：CheckInCard（主页侧栏的写作统计页、工作台左栏的写作统计页共用）。
+ * 放在独立文件里，是因为 index.css 已经一万多行、studio.css 管的是工作台骨架，
+ * 而这两处都要引用它——按"谁用谁引"分，比继续往 index.css 里塞干净。
+ *
+ * 设计口径：
+ *   · 不用仪表盘语法：没有环形图、没有四宫格、没有渐变底；
+ *   · 一个衬线大字（连续天数）+ 一个月历，层级只靠字号和间距；
+ *   · 月历里**写日期数字**，不画纯点阵。第一版是 6px 圆点，作者原话
+ *     「日期不算明显」——点阵只能说"打过 18 天"，说不出"哪几天"，
+ *     而"哪几天"才是打卡这件事本身。数字还能让人对得上日历。
+ *   · 卡片纵向铺满，四段从上到下（标题 + 打卡 / 天数 / 月历 / 汇总），
+ *     不留两侧对不齐的空白——作者原话「UI 感觉很小，有一大半算空」。
+ * ========================================================================== */
+
+@layer components {
+  .wq-ck {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 13px;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-panel);
+    border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+    /* 纸面的一点受光：只在内侧顶部一条，替代整块渐变 */
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 4%, transparent);
+  }
+
+  /* ── 第一段：小标 + 打卡按钮 ── */
+  .wq-ck-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wq-ck-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--color-text-muted);
+  }
+
+  /* ── 第二段：连续天数 ── */
+  .wq-ck-num {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 1px;
+    line-height: 1;
+    color: var(--color-text-primary);
+  }
+  .wq-ck-num b {
+    font-family: var(--font-writing, 'Noto Serif SC', serif);
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .wq-ck-num i {
+    font-size: 12px;
+    font-style: normal;
+    color: var(--color-text-muted);
+  }
+
+  /* ── 第三段：月历（星期行 + 日期格） ── */
+  .wq-ck-cal {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 9px;
+  }
+  .wq-ck-week,
+  .wq-ck-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .wq-ck-week span {
+    font-size: 10px;
+    line-height: 1;
+    text-align: center;
+    color: var(--color-text-muted);
+    opacity: 0.68;
+  }
+
+  .wq-ck-cell {
+    display: grid;
+    place-items: center;
+    height: 25px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    /* 没打卡的日子不是"不存在"：日期本身要看得清，
+       只是没有那层底。之前用 17% 的圆点，一排看过去像撒了芝麻。 */
+    color: color-mix(in srgb, var(--color-text-primary) 58%, transparent);
+    transition:
+      background-color 160ms linear,
+      color 160ms linear,
+      box-shadow 160ms linear,
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wq-ck-cell.is-blank { background: none; }
+  .wq-ck-cell.is-future {
+    color: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+  }
+  /* 打了卡：一块 accent 掺色底 + 正文色字。
+     不做"accent 实底 + 白字"——八个主题 accent 深浅差太大，
+     实底得再配一个压在 accent 上的字色，浅金主题下白字就糊了。 */
+  .wq-ck-cell.is-on {
+    background-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
+    color: var(--color-text-primary);
+  }
+  /* 今天：一圈 accent 细环。已打卡的今天不再呼吸（它已经是"完成"状态）。 */
+  .wq-ck-cell.is-today {
+    color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  .wq-ck-cell.is-today:not(.is-on) {
+    animation: wq-ck-breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes wq-ck-breathe {
+    0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+    50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 62%, transparent); }
+  }
+
+  /* ── 第四段：汇总一行 ── */
+  .wq-ck-foot {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 打卡按钮 ──
+     accent 掺 17% 底 + accent 字 + 52% 描边，不做纯 accent 实底（同上：字色配不齐）。 */
+  .wq-ck-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 52%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 17%, transparent);
+    color: var(--color-accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background-color 140ms linear, transform 90ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wq-ck-btn:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  }
+  .wq-ck-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .wq-ck-btn:focus-visible {
+    outline: 2px solid var(--color-focus-ring, var(--color-accent));
+    outline-offset: 2px;
+  }
+  .wq-ck-btn.is-done {
+    cursor: default;
+    border-color: color-mix(in srgb, var(--color-border) 90%, transparent);
+    background-color: transparent;
+    color: var(--color-text-muted);
+  }
+  .wq-ck-btn.is-done svg { color: var(--color-success, var(--color-accent)); }
+
+  /* 打完卡那一下：数字弹一次、今天那格涨一下再落回。
+     只挂一次（组件里 700ms 后摘掉 class），不是长驻动画。 */
+  .wq-ck.is-just .wq-ck-num b {
+    animation: wq-ck-num-pop 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wq-ck.is-just .wq-ck-cell.is-today {
+    animation: wq-ck-cell-pop 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes wq-ck-num-pop {
+    0% { transform: translateY(3px); opacity: 0.35; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes wq-ck-cell-pop {
+    0% { transform: scale(0.6); }
+    55% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+}
+
+/* 动效关闭（设置 → 外观）时，打卡块不做弹入，按钮颜色也直接换 */
+html[data-motion="off"] .wq-ck-cell.is-today:not(.is-on) { animation: none; }
+html[data-motion="off"] .wq-ck.is-just .wq-ck-num b,
+html[data-motion="off"] .wq-ck.is-just .wq-ck-cell.is-today { animation: none; }
+html[data-motion="off"] .wq-ck-btn { transition: none; }
+
+
