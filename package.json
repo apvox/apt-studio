@@ -60,7 +60,7 @@
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.41.0",
     "@lancedb/lancedb": "^0.27.2",
-    "@lobehub/icons": "^5.15.0",
+    "@lobehub/icons": "^6.21.0",
     "@mariozechner/pi-agent-core": "^0.73.1",
     "@mariozechner/pi-ai": "^0.73.1",
     "@radix-ui/react-dialog": "^1.1.15",
